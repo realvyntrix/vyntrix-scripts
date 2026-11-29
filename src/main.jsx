@@ -81,7 +81,7 @@ async function loadChannelFeed() {
       const xml = new DOMParser().parseFromString(await response.text(), 'text/xml');
       const entries = Array.from(xml.getElementsByTagName('entry'));
       if (!entries.length) continue;
-      return entries.map((entry) => {
+      const feedVideos = entries.map((entry) => {
         const id = textFromEntry(entry, 'yt:videoId') || textFromEntry(entry, 'videoId');
         const title = textFromEntry(entry, 'title');
         const publishedAt = textFromEntry(entry, 'published') || textFromEntry(entry, 'updated');
@@ -98,6 +98,9 @@ async function loadChannelFeed() {
           scriptUrl: existing?.scriptUrl || siteConfig.defaultScriptUrl
         };
       }).filter((video) => video.id && video.title);
+      const feedById = new Map(feedVideos.map((video) => [video.id, video]));
+      const newVideos = feedVideos.filter((video) => !videos.some((catalogVideo) => catalogVideo.id === video.id)).map((video) => ({ ...video, sortOrder: -1 }));
+      return [...newVideos, ...videos.map((video) => feedById.has(video.id) ? { ...video, ...feedById.get(video.id), scriptUrl: video.scriptUrl, sortOrder: video.sortOrder } : video)];
     } catch {
       // Static hosts can block cross-origin XML; the editable catalog remains the fallback.
     }
@@ -132,7 +135,6 @@ function VideoCard({ video, index }) {
       </div>
       <div className="video-card-body">
         <div className="video-meta-row">
-          <span className="category-pill">{video.category}</span>
           <span className="video-stat"><Icon name="flame" size={13} /> {formatViews(video.views)} views</span>
         </div>
         <h3>{video.title}</h3>
@@ -148,7 +150,6 @@ function VideoCard({ video, index }) {
 
 function App() {
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('All');
   const [sort, setSort] = useState('newest');
   const [sortOpen, setSortOpen] = useState(false);
   const [catalogVideos, setCatalogVideos] = useState(videos);
@@ -175,17 +176,14 @@ function App() {
     return () => { cancelled = true; };
   }, []);
 
-  const filterCategories = useMemo(() => ['All', ...new Set(catalogVideos.map((video) => video.category))], [catalogVideos]);
-
   const visibleVideos = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     const result = catalogVideos.filter((video) => {
-      const matchesCategory = category === 'All' || video.category === category;
       const matchesSearch = !normalized || [video.title, video.game, video.category].join(' ').toLowerCase().includes(normalized);
-      return matchesCategory && matchesSearch;
+      return matchesSearch;
     });
-    return result.sort((a, b) => sort === 'popular' ? b.views - a.views : new Date(b.publishedAt) - new Date(a.publishedAt));
-  }, [catalogVideos, category, query, sort]);
+    return result.sort((a, b) => sort === 'popular' ? b.views - a.views : (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999));
+  }, [catalogVideos, query, sort]);
 
   useReveal(visibleVideos.length);
 
@@ -254,9 +252,7 @@ function App() {
           <div className="library-toolbar reveal">
             <label className="search-field"><Icon name="search" size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search scripts, games, features..." aria-label="Search videos" />{query && <button onClick={() => setQuery('')} aria-label="Clear search">×</button>}</label>
             <div className="toolbar-right">
-              <div className="category-tabs" role="tablist" aria-label="Filter videos by category">
-                {filterCategories.map((item) => <button key={item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)} role="tab" aria-selected={category === item}>{item}</button>)}
-              </div>
+              <span className="all-filter"><i /> All</span>
               <div className="sort-wrap">
                 <button className="sort-button" onClick={() => setSortOpen(!sortOpen)} aria-expanded={sortOpen}><span><Icon name={sort === 'newest' ? 'clock' : 'flame'} size={15} /> {sort === 'newest' ? 'Newest' : 'Most popular'}</span><Icon name="chevron" size={15} /></button>
                 {sortOpen && <div className="sort-menu"><button className={sort === 'newest' ? 'selected' : ''} onClick={() => { setSort('newest'); setSortOpen(false); }}>Newest first {sort === 'newest' && <Icon name="check" size={14} />}</button><button className={sort === 'popular' ? 'selected' : ''} onClick={() => { setSort('popular'); setSortOpen(false); }}>Most popular {sort === 'popular' && <Icon name="check" size={14} />}</button></div>}
@@ -268,7 +264,7 @@ function App() {
           <div className="video-grid">
             {visibleVideos.map((video, index) => <VideoCard key={video.id} video={video} index={index} />)}
           </div>
-          {visibleVideos.length === 0 && <div className="empty-state"><span><Icon name="search" size={22} /></span><h3>No scripts in this dimension.</h3><p>Try a different search or clear the filter to see the full archive.</p><button className="text-link" onClick={() => { setQuery(''); setCategory('All'); }}>Reset library <Icon name="arrow" size={15} /></button></div>}
+          {visibleVideos.length === 0 && <div className="empty-state"><span><Icon name="search" size={22} /></span><h3>No scripts in this dimension.</h3><p>Try a different search or clear the search to see the full archive.</p><button className="text-link" onClick={() => setQuery('')}>Reset library <Icon name="arrow" size={15} /></button></div>}
         </section>
 
         <section className="about-section reveal" id="about">

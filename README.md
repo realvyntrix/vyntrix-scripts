@@ -41,7 +41,7 @@ Example:
 }
 ```
 
-The app tries to sync the latest uploads from the configured public YouTube RSS feed on load. It uses the verified Vyntrix channel ID in `siteConfig`, then merges any matching local catalog entries so your custom `scriptUrl` values stay attached. If a static host blocks cross-origin XML, the six seeded entries in `videos` remain available as the fallback. The thumbnail is generated automatically from `https://i.ytimg.com/vi/{id}/maxresdefault.jpg`, and the player is loaded only after the user clicks play. Update `siteConfig` in the same file to change the channel links, tagline, stats, or social destinations.
+The catalog now includes the full public channel archive imported from the Videos tab. The app also tries to sync new uploads from the configured public YouTube RSS feed on load, while preserving the full local archive and its links. If a static host blocks cross-origin XML, the imported catalog still works normally. The thumbnail is generated automatically from `https://i.ytimg.com/vi/{id}/maxresdefault.jpg`, and the player is loaded only after the user clicks play. Update `siteConfig` in the same file to change the channel links, tagline, stats, or social destinations.
 
 ## Deploy
 
