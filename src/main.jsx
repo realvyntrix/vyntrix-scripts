@@ -166,13 +166,23 @@ function App() {
 
   useEffect(() => {
     let cancelled = false;
-    loadChannelFeed().then((feedVideos) => {
-      if (cancelled) return;
-      if (feedVideos?.length) {
-        setCatalogVideos(feedVideos);
-        setSyncState('live');
-      }
-    });
+    fetch('/api/videos')
+      .then((response) => {
+        if (!response.ok) throw new Error('catalog unavailable');
+        return response.json();
+      })
+      .then((payload) => {
+        if (!cancelled && payload.videos?.length) {
+          setCatalogVideos(payload.videos);
+          setSyncState('database');
+        }
+      })
+      .catch(() => loadChannelFeed().then((feedVideos) => {
+        if (!cancelled && feedVideos?.length) {
+          setCatalogVideos(feedVideos);
+          setSyncState('live');
+        }
+      }));
     return () => { cancelled = true; };
   }, []);
 
@@ -260,7 +270,7 @@ function App() {
             </div>
           </div>
 
-          <div className="results-row reveal"><span><b>{visibleVideos.length}</b> {visibleVideos.length === 1 ? 'showcase' : 'showcases'} found</span><span className="catalog-status"><i /> {syncState === 'live' ? `live feed · ${siteConfig.handle}` : `editable catalog · ${siteConfig.handle}`}</span></div>
+          <div className="results-row reveal"><span><b>{visibleVideos.length}</b> {visibleVideos.length === 1 ? 'showcase' : 'showcases'} found</span><span className="catalog-status"><i /> {syncState === 'database' ? `saved catalog · ${siteConfig.handle}` : syncState === 'live' ? `live feed · ${siteConfig.handle}` : `editable catalog · ${siteConfig.handle}`}</span></div>
           <div className="video-grid">
             {visibleVideos.map((video, index) => <VideoCard key={video.id} video={video} index={index} />)}
           </div>
@@ -275,11 +285,65 @@ function App() {
       </main>
 
       <footer className="site-footer">
-        <div className="footer-top"><a className="brand" href="#top"><BrandMark /><span>VYNTRIX <b>SCRIPTS</b></span></a><p>Roblox scripting, unlocked.</p><div className="footer-links"><a href={siteConfig.channelUrl} target="_blank" rel="noreferrer"><Icon name="youtube" size={16} /> YouTube</a><a href={siteConfig.discordUrl} target="_blank" rel="noreferrer"><Icon name="discord" size={16} /> Discord</a><a href={siteConfig.websiteUrl} target="_blank" rel="noreferrer"><Icon name="external" size={15} /> Script hub</a></div></div>
+        <div className="footer-top"><a className="brand" href="#top"><BrandMark /><span>VYNTRIX <b>SCRIPTS</b></span></a><p>Roblox scripting, unlocked.</p><div className="footer-links"><a href={siteConfig.channelUrl} target="_blank" rel="noreferrer"><Icon name="youtube" size={16} /> YouTube</a><a href={siteConfig.discordUrl} target="_blank" rel="noreferrer"><Icon name="discord" size={16} /> Discord</a><a href={siteConfig.websiteUrl} target="_blank" rel="noreferrer"><Icon name="external" size={15} /> Script hub</a><a href="/admin"><Icon name="code" size={15} /> Owner login</a></div></div>
         <div className="footer-bottom"><span>© 2026 Vyntrix Scripts</span><span>Built for the next drop <i>✦</i></span></div>
       </footer>
     </div>
   );
 }
 
-createRoot(document.getElementById('root')).render(<App />);
+function AdminApp() {
+  const [status, setStatus] = useState('loading');
+  const [videos, setVideos] = useState([]);
+  const [links, setLinks] = useState({});
+  const [query, setQuery] = useState('');
+  const [saving, setSaving] = useState('');
+  const [saved, setSaved] = useState('');
+  const [error, setError] = useState(new URLSearchParams(window.location.search).get('error'));
+
+  useEffect(() => {
+    fetch('/api/me')
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !payload.owner) throw new Error(payload.error || 'owner_login_required');
+        return fetch('/api/videos');
+      })
+      .then((response) => response.json())
+      .then((payload) => {
+        setVideos(payload.videos || []);
+        setLinks(Object.fromEntries((payload.videos || []).map((video) => [video.id, video.scriptUrl])));
+        setStatus('ready');
+      })
+      .catch((reason) => {
+        setError((current) => current || reason.message);
+        setStatus('logged-out');
+      });
+  }, []);
+
+  const saveLink = async (video) => {
+    setSaving(video.id);
+    setSaved('');
+    const response = await fetch(`/api/videos/${encodeURIComponent(video.id)}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scriptUrl: links[video.id] })
+    });
+    if (response.ok) {
+      setSaved(video.id);
+      setTimeout(() => setSaved(''), 2200);
+    } else {
+      const payload = await response.json().catch(() => ({}));
+      setError(payload.error || 'Could not save that link.');
+    }
+    setSaving('');
+  };
+
+  const visibleVideos = videos.filter((video) => [video.title, video.game, video.id].join(' ').toLowerCase().includes(query.toLowerCase()));
+
+  if (status === 'loading') return <div className="admin-shell"><div className="admin-loading">Loading owner controls…</div></div>;
+  if (status === 'logged-out') return (
+    <div className="admin-shell"><header className="admin-header"><a className="brand" href="/"><BrandMark /><span>VYNTRIX <b>SCRIPTS</b></span></a><a className="admin-back" href="/">← Back to site</a></header><main className="admin-login"><div className="admin-login-mark"><BrandMark /></div><span className="section-kicker">// private owner access</span><h1>Control your <em>script links.</em></h1><p>This dashboard is not a public signup. Sign in with Manus using the owner email allowlisted for this project.</p>{error === 'owner_only' && <div className="admin-alert">That account is not the Vyntrix owner account.</div>}<a className="primary-button" href="/api/auth/login"><span>Sign in as owner</span><Icon name="arrow" size={17} /></a><a className="text-link" href="/">Continue as guest <Icon name="arrow" size={15} /></a></main></div>
+  );
+
+  return <div className="admin-shell"><header className="admin-header"><a className="brand" href="/"><BrandMark /><span>VYNTRIX <b>OWNER</b></span></a><div className="admin-header-actions"><span className="owner-badge"><i /> Owner mode</span><button className="admin-back" onClick={() => fetch('/api/logout', { method: 'POST' }).then(() => { window.location.href = '/'; })}>Log out</button></div></header><main className="admin-main"><div className="admin-heading"><div><span className="section-kicker">// owner control room</span><h1>Set every <em>destination.</em></h1><p>Guests only see the public library. Changes here are saved to the project database and instantly power each card’s Get Script button.</p></div><a className="admin-back" href="/">← View public site</a></div><div className="admin-surface"><div className="admin-surface-top"><div><strong>{videos.length}</strong><span>videos in catalog</span></div><label className="search-field"><Icon name="search" size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a video to edit..." aria-label="Find a video" /></label></div><div className="admin-video-list">{visibleVideos.map((video) => <div className="admin-video-row" key={video.id}><img src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`} alt="" /><div className="admin-video-info"><strong>{video.title}</strong><span>{video.game} · {video.id}</span></div><div className="admin-link-editor"><input value={links[video.id] || ''} onChange={(event) => setLinks((current) => ({ ...current, [video.id]: event.target.value }))} aria-label={`Script link for ${video.title}`} /><button onClick={() => saveLink(video)} disabled={saving === video.id}>{saving === video.id ? 'Saving…' : saved === video.id ? 'Saved' : 'Save link'}</button></div></div>)}</div></div></main></div>;
+}
+
+createRoot(document.getElementById('root')).render(window.location.pathname === '/admin' ? <AdminApp /> : <App />);

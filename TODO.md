@@ -11,3 +11,4 @@
 - [x] Footer with configurable YouTube, Discord, and website social links.
 - [x] Clean React/Vite implementation with deployment instructions for adding videos and changing script links.
 - [x] Keep the video library on a single All-videos view with no category filter buttons.
+- [x] Separate public guests from the owner through Manus OAuth: guests can browse, while only the allowlisted owner can access `/admin` and persist video destination-link edits.

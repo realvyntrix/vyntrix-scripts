@@ -13,6 +13,8 @@ The app runs on port 3000.
 
 ## Add a video or change a script link
 
+The easiest way to manage links is the protected owner dashboard at `/admin`. Open that page, choose **Sign in as owner**, complete Manus login with the allowlisted owner account, search for a video, paste its destination URL, and press **Save link**. There is no public signup: guests can browse the channel, but only the owner account can change links.
+
 Open `src/config.js` and edit the `videos` array. Each item needs:
 
 - `id`: the YouTube video ID from the URL after `v=`.
@@ -45,4 +47,4 @@ The catalog now includes the full public channel archive imported from the Video
 
 ## Deploy
 
-Build with `pnpm build`. The static output is written to `dist/` and can be deployed to any static host.
+This version uses the included `Dockerfile` because owner login and saved link edits need a server and database. Local production assets are still built with `pnpm build`; the managed deployment runs `node server/index.js`, exposes `/api/health`, serves the public frontend, and protects `/admin` with Manus OAuth plus the owner allowlist. Guests do not need an account and there is no public signup.
