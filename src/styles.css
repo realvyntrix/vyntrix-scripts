@@ -340,6 +340,7 @@ main, .site-footer { position: relative; z-index: 1; }
 .auth-tabs { display: flex; gap: 6px; margin-bottom: 24px; padding: 4px; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; background: rgba(0,0,0,.16); }
 .auth-tabs button { flex: 1; padding: 10px 9px; color: #777b94; border: 0; border-radius: 7px; background: none; font-size: 11px; }
 .auth-tabs button.active, .auth-tabs button:hover { color: #f6f3ff; background: rgba(143,103,253,.17); }
+.auth-tabs button { min-width: 0; }
 .auth-field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
 .auth-field > span { color: #b9bbcd; font: 10px 'DM Mono', monospace; text-transform: uppercase; letter-spacing: .08em; }
 .auth-field input { width: 100%; height: 43px; padding: 0 12px; outline: 0; color: #e7e8f2; border: 1px solid rgba(255,255,255,.12); border-radius: 9px; background: rgba(5,6,13,.42); font-size: 13px; }
@@ -396,6 +397,16 @@ main, .site-footer { position: relative; z-index: 1; }
 .toggle-row small { color: #777b94; font-size: 11px; line-height: 1.45; }
 .toggle-row input { width: 38px; height: 20px; }
 .settings-form > .primary-button { margin-top: 9px; }
+.admin-panel-copy { max-width: 620px; margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.analytics-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin: 18px 0 26px; }
+.analytics-summary .metric-card { min-height: 112px; }
+.analytics-list { border-top: 1px solid rgba(255,255,255,.08); }
+.analytics-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 66px; border-bottom: 1px solid rgba(255,255,255,.07); }
+.analytics-row strong, .analytics-row span { display: block; }
+.analytics-row strong { color: #e9e7f4; font-size: 12px; font-weight: 500; }
+.analytics-row span { margin-top: 5px; color: #777b94; font: 10px 'DM Mono', monospace; }
+.analytics-row b { color: #d8d2ff; font-size: 17px; font-weight: 500; white-space: nowrap; }
+.analytics-row b small { color: #777b94; font: 10px 'DM Mono', monospace; text-transform: uppercase; }
 
 @media (max-width: 1000px) {
   .admin-overview-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
@@ -422,4 +433,5 @@ main, .site-footer { position: relative; z-index: 1; }
   .member-row .text-link { grid-column: 1 / -1; justify-self: start; }
   .panel-heading { display: block; }
   .panel-heading .owner-badge { display: block; margin-top: 15px; }
+  .analytics-summary { grid-template-columns: 1fr; }
 }

@@ -24,23 +24,24 @@ Extend the existing Vyntrix Scripts website without changing the current public 
 ### Backend
 
 - Keep Express and the managed MySQL database.
-- Add additive schema migration logic for `users`, `sessions`, `password_resets`, `app_settings`, and new video metadata columns.
+- Add additive schema migration logic for `users`, `sessions`, `password_resets`, `script_clicks`, `app_settings`, and new video metadata columns.
 - Use Node `crypto.scrypt` for password hashing, random token hashes for sessions/reset links, constant-time comparisons, and secure HTTP-only cookies.
-- Keep Manus OAuth for the allowlisted owner as a compatible owner sign-in path; add password-based member signup/login and owner password setup after owner authentication.
+- Use the allowlisted owner email for a one-time owner password setup, then authenticate the owner through the same hashed-password session system as members. Do not expose Manus owner OAuth.
 - Add role middleware for owner/member routes, generic forgot-password request handling, and reset-token redemption. Email delivery is optional/configurable; without an email provider, the app records a reset request and exposes an owner-safe setup path in the guide instead of leaking whether an address exists.
 - Add YouTube Data API client using server-side `YOUTUBE_DATA_API_KEY`, channel ID from the existing config, and a configurable keyword pattern.
 - Fetch uploads, snippets, content details, and statistics in batches; exclude videos with Shorts-like URLs where known and videos at or below the short-duration threshold. Preserve manual overrides and `auto_sync_enabled = 0` rows.
 - Parse descriptions case-insensitively with flexible spaces, punctuation, brackets, and emoji around configurable keywords. Validate extracted links as HTTP(S), prefer the first matching URL, and record missing-link warnings.
-- Add owner routes for sync-all, sync-one, refresh-stats, settings, member management, per-video auto/manual mode, and dashboard summaries.
+- Add owner routes for sync-all, sync-one, refresh-stats, settings, member management, per-video auto/manual mode, click analytics, and dashboard summaries. Route every Get Script destination through a server-side counting redirect.
+- Run the same YouTube sync service 15 seconds after startup and every seven minutes while the server is running so description links update without manual per-video work.
 - Add an idempotent `POST /api/scheduled/youtube-sync` handler that authenticates the platform heartbeat JWT and runs the same sync service. Schedule registration is documented as a post-publication operation because heartbeat targets a published URL.
 - Cache view counts in MySQL and let the public API return cached data; the frontend polls the cached endpoint every 45 seconds. Owner “Refresh stats” performs a quota-aware API refresh.
 
 ### Frontend
 
 - Preserve all existing public components and styles.
-- Add a matching `/login` route with member sign in, member signup, forgot-password, and owner sign-in entry points.
+- Add a matching `/login` route with member sign in, member signup, forgot-password, and allowlisted owner setup/sign-in entry points.
 - Add session-aware public header states and optional script-link gating based on settings.
-- Extend `/admin` with tabs/panels for overview, video sync, per-video script mode, members, and settings while retaining the existing owner dashboard styling.
+- Extend `/admin` with tabs/panels for overview, analytics, video sync, per-video script mode, members, and settings while retaining the existing owner dashboard styling.
 - Add sync status, last-run information, missing-link warnings, a keyword-pattern input, gate toggle, manual stats refresh, and per-video auto/manual controls.
 - Add live-stat refresh without page reload and preserve the current cards exactly when no gate is enabled.
 
@@ -48,7 +49,7 @@ Extend the existing Vyntrix Scripts website without changing the current public 
 
 - `src/main.jsx`: existing public UI plus login/member/admin views and polling.
 - `src/styles.css`: additive auth/admin controls using existing tokens and responsive rules.
-- `server/index.js`: HTTP routes, session middleware, OAuth compatibility, scheduled callback.
+- `server/index.js`: HTTP routes, password-session middleware, click redirects, recurring sync loop, and scheduled callback.
 - `server/auth.js`: password hashing, sessions, reset-token helpers, role checks.
 - `server/youtube.js`: YouTube API client, duration/Shorts filtering, description parser, sync orchestration.
 - `server/db.js`: schema migration, catalog persistence, users/settings/sync helpers.

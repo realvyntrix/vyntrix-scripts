@@ -7,6 +7,7 @@ let memoryVideos = seedVideos.map((video) => ({ ...video, description: '', autoS
 const memoryUsers = [];
 const memorySessions = new Map();
 const memoryResets = new Map();
+const memoryClicks = [];
 const memorySettings = { gate_scripts: '0', script_keyword_pattern: 'SCRIPT HERE,GET SCRIPT,SCRIPT', last_sync_summary: '{}' };
 
 function getPool() {
@@ -50,6 +51,7 @@ export async function initializeDatabase() {
   await db.query(`CREATE TABLE IF NOT EXISTS users (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(255) NOT NULL UNIQUE, name VARCHAR(80) NOT NULL, password_hash TEXT NULL, role ENUM('owner','member') NOT NULL DEFAULT 'member', active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)`);
   await db.query(`CREATE TABLE IF NOT EXISTS sessions (token_hash CHAR(64) PRIMARY KEY, user_id BIGINT UNSIGNED NOT NULL, expires_at DATETIME NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX sessions_user_idx (user_id), INDEX sessions_expiry_idx (expires_at))`);
   await db.query(`CREATE TABLE IF NOT EXISTS password_resets (token_hash CHAR(64) PRIMARY KEY, user_id BIGINT UNSIGNED NOT NULL, expires_at DATETIME NOT NULL, used_at DATETIME NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX resets_user_idx (user_id))`);
+  await db.query(`CREATE TABLE IF NOT EXISTS script_clicks (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, video_id VARCHAR(32) NOT NULL, user_id BIGINT UNSIGNED NULL, visitor_key CHAR(64) NOT NULL, clicked_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX clicks_video_idx (video_id), INDEX clicks_user_idx (user_id), INDEX clicks_time_idx (clicked_at))`);
   await db.query(`CREATE TABLE IF NOT EXISTS app_settings (setting_key VARCHAR(80) PRIMARY KEY, setting_value TEXT NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)`);
   const [ownerRows] = await db.query('SELECT id FROM users WHERE email = ?', [ownerEmail()]);
   if (!ownerRows.length) await db.query('INSERT INTO users (email, name, role, active) VALUES (?, ?, \'owner\', TRUE)', [ownerEmail(), 'Vyntrix Owner']);
@@ -190,3 +192,25 @@ export async function consumePasswordReset(token) {
 }
 
 export async function updatePassword(userId, passwordHash) { const db = getPool(); if (db) await db.query('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, userId]); else { const user = memoryUsers.find((item) => String(item.id) === String(userId)); if (user) user.password_hash = passwordHash; } }
+
+export async function recordScriptClick(videoId, { userId = null, visitorKey }) {
+  const key = String(visitorKey || '').slice(0, 64);
+  const db = getPool();
+  if (!db) { memoryClicks.push({ videoId, userId: userId ? String(userId) : null, visitorKey: key, clickedAt: new Date().toISOString() }); return; }
+  await db.query('INSERT INTO script_clicks (video_id, user_id, visitor_key) VALUES (?, ?, ?)', [videoId, userId || null, key]);
+}
+
+export async function getClickAnalytics() {
+  const db = getPool();
+  if (!db) {
+    const byVideo = new Map();
+    for (const click of memoryClicks) {
+      const current = byVideo.get(click.videoId) || { videoId: click.videoId, clicks: 0, visitors: new Set() };
+      current.clicks += 1; current.visitors.add(click.userId || click.visitorKey); byVideo.set(click.videoId, current);
+    }
+    const rows = memoryVideos.map((video) => { const item = byVideo.get(video.id); return { videoId: video.id, title: video.title, clicks: item?.clicks || 0, uniqueVisitors: item?.visitors.size || 0 }; }).sort((a, b) => b.clicks - a.clicks);
+    return { totalClicks: rows.reduce((sum, row) => sum + row.clicks, 0), uniqueVisitors: new Set(memoryClicks.map((click) => click.userId || click.visitorKey)).size, videos: rows };
+  }
+  const [rows] = await db.query(`SELECT v.id AS videoId, v.title, COUNT(sc.id) AS clicks, COUNT(DISTINCT COALESCE(CAST(sc.user_id AS CHAR), sc.visitor_key)) AS uniqueVisitors FROM videos v LEFT JOIN script_clicks sc ON sc.video_id = v.id GROUP BY v.id, v.title ORDER BY clicks DESC, v.title ASC`);
+  return { totalClicks: rows.reduce((sum, row) => sum + Number(row.clicks || 0), 0), uniqueVisitors: Number((await db.query('SELECT COUNT(DISTINCT COALESCE(CAST(user_id AS CHAR), visitor_key)) AS count FROM script_clicks'))[0][0]?.count || 0), videos: rows.map((row) => ({ videoId: row.videoId, title: row.title, clicks: Number(row.clicks || 0), uniqueVisitors: Number(row.uniqueVisitors || 0) })) };
+}

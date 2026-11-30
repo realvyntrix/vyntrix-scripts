@@ -13,7 +13,7 @@ The app runs on port 3000.
 
 ## Add a video or change a script link
 
-The protected owner dashboard at `/admin` controls links, members, sync, cached statistics, and settings. Members can create accounts at `/login`; guests can still browse, and only the owner account can change catalog data.
+The protected owner dashboard at `/admin` controls links, members, sync, cached statistics, and settings. Members can create accounts at `/login`. The allowlisted owner email uses the separate Owner setup flow once, then signs in with the same email/password form. Guests can still browse, and only the owner account can change catalog data.
 
 Open `src/config.js` and edit the `videos` array. Each item needs:
 
@@ -46,4 +46,4 @@ The catalog includes the full public channel archive imported from the Videos ta
 
 ## Deploy
 
-This version uses the included `Dockerfile` because member login, owner controls, YouTube sync, and saved link edits need a server and database. Local production assets are still built with `pnpm build`; the managed deployment runs `node server/index.js`, exposes `/api/health`, serves the public frontend, and protects owner mutations with Manus OAuth plus the owner allowlist. Guests do not need an account.
+This version uses the included `Dockerfile` because member login, owner controls, YouTube sync, and saved link edits need a server and database. Local production assets are still built with `pnpm build`; the managed deployment runs `node server/index.js`, exposes `/api/health`, serves the public frontend, and protects owner mutations with the allowlisted owner email plus a hashed owner password. Guests do not need an account.

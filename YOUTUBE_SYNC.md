@@ -26,7 +26,9 @@ Shorts are excluded when the API reports a duration of 60 seconds or less, when 
 
 ## 3. Automatic schedule
 
-The application includes an idempotent `POST /api/scheduled/youtube-sync` handler for the managed heartbeat scheduler. After the current checkpoint is published, create a heartbeat job targeting:
+The server runs a full YouTube description/statistics sync 15 seconds after startup and then every seven minutes while the managed server is running. Auto-sync videos are re-read from YouTube descriptions on every run, so edited links update without opening each video. Manual overrides remain untouched.
+
+The application also includes an idempotent `POST /api/scheduled/youtube-sync` handler for the managed heartbeat scheduler. After the current checkpoint is published, create a heartbeat job targeting:
 
 ```text
 POST https://YOUR-PUBLISHED-DOMAIN/api/scheduled/youtube-sync
@@ -40,6 +42,10 @@ View counts are cached in MySQL, so every card does not make a YouTube API reque
 
 ## 5. Members and password reset
 
-Members create accounts at `/login`; passwords are hashed with Node's built-in `crypto.scrypt`. Sessions use HTTP-only, cross-site Preview-compatible cookies. The owner signs in with the existing Manus OAuth flow and remains the only account allowed into `/admin`.
+Members create accounts at `/login`; passwords are hashed with Node's built-in `crypto.scrypt`. Sessions use HTTP-only, cross-site Preview-compatible cookies. The owner creates the allowlisted owner account once from the Owner setup option at `/login`, then signs in with the owner email and hashed password. This is separate from member signup and remains the only account allowed into `/admin`.
 
 Forgot-password requests create short-lived, hashed reset tokens and return a generic response so account existence is not disclosed. Because no mail provider is configured in this project, the owner dashboard's **Members** → **Reset link** action generates a reset link that can be delivered privately to that member. Reset tokens are never written to server logs. If direct email delivery is needed later, connect that owner action to the preferred mail service without exposing tokens in logs.
+
+## Get Script analytics
+
+Every available Get Script button uses a server-side redirect. The redirect records a click before sending the visitor to the current destination. The owner dashboard Analytics tab shows total clicks, unique visitor identities, and per-video totals. It does not expose analytics to members or guests.
