@@ -108,7 +108,7 @@ async function loadChannelFeed() {
   return null;
 }
 
-function VideoCard({ video, index }) {
+function VideoCard({ video, index, session, gateScripts }) {
   const [playing, setPlaying] = useState(false);
   const [thumbnail, setThumbnail] = useState(`https://i.ytimg.com/vi/${video.id}/maxresdefault.jpg`);
 
@@ -139,8 +139,8 @@ function VideoCard({ video, index }) {
         </div>
         <h3>{video.title}</h3>
         <p className="game-name"><span className="game-dot" /> {video.game} <span className="meta-separator">/</span> {video.publishedLabel}</p>
-        <a className="script-button" href={video.scriptUrl} target="_blank" rel="noreferrer">
-          <span><Icon name="code" size={16} /> Get Script</span>
+        <a className="script-button" href={gateScripts && !session ? '/login' : (video.scriptUrl || '#')} target={gateScripts && !session ? '_self' : '_blank'} rel={gateScripts && !session ? undefined : 'noreferrer'}>
+          <span><Icon name={gateScripts && !session ? 'spark' : 'code'} size={16} /> {gateScripts && !session ? 'Sign in to get script' : 'Get Script'}</span>
           <Icon name="arrow" size={16} />
         </a>
       </div>
@@ -154,6 +154,8 @@ function App() {
   const [sortOpen, setSortOpen] = useState(false);
   const [catalogVideos, setCatalogVideos] = useState(videos);
   const [syncState, setSyncState] = useState('fallback');
+  const [session, setSession] = useState(null);
+  const [gateScripts, setGateScripts] = useState(false);
 
   const particles = useMemo(() => Array.from({ length: 22 }, (_, index) => ({
     id: index,
@@ -166,24 +168,24 @@ function App() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/videos')
-      .then((response) => {
-        if (!response.ok) throw new Error('catalog unavailable');
-        return response.json();
-      })
-      .then((payload) => {
-        if (!cancelled && payload.videos?.length) {
-          setCatalogVideos(payload.videos);
-          setSyncState('database');
-        }
-      })
-      .catch(() => loadChannelFeed().then((feedVideos) => {
-        if (!cancelled && feedVideos?.length) {
-          setCatalogVideos(feedVideos);
-          setSyncState('live');
-        }
-      }));
-    return () => { cancelled = true; };
+    const load = () => fetch('/api/videos').then((response) => {
+      if (!response.ok) throw new Error('catalog unavailable');
+      return response.json();
+    }).then((payload) => {
+      if (!cancelled && payload.videos?.length) {
+        setCatalogVideos(payload.videos);
+        setGateScripts(Boolean(payload.settings?.gateScripts));
+        setSyncState('database');
+      }
+    }).catch(() => loadChannelFeed().then((feedVideos) => {
+      if (!cancelled && feedVideos?.length) { setCatalogVideos(feedVideos); setSyncState('live'); }
+    }));
+    fetch('/api/session').then((response) => response.json()).then((payload) => {
+      if (!cancelled) { setSession(payload.user || null); setGateScripts(Boolean(payload.settings?.gateScripts)); }
+    }).catch(() => {});
+    load();
+    const timer = window.setInterval(load, 45000);
+    return () => { cancelled = true; window.clearInterval(timer); };
   }, []);
 
   const visibleVideos = useMemo(() => {
@@ -214,7 +216,7 @@ function App() {
           <a href="#library">Script library <span>↘</span></a>
           <a href="#about">About the channel</a>
         </nav>
-        <a className="header-cta" href={siteConfig.channelUrl} target="_blank" rel="noreferrer"><Icon name="youtube" size={16} /> Subscribe <Icon name="arrow" size={15} /></a>
+        <div className="header-actions"><a className="header-cta" href={session ? (session.role === 'owner' ? '/admin' : '#') : '/login'}><Icon name={session ? 'spark' : 'code'} size={16} /> {session ? (session.role === 'owner' ? 'Owner dashboard' : session.name || 'Member') : 'Sign in'} <Icon name="arrow" size={15} /></a><a className="header-cta subscribe-cta" href={siteConfig.channelUrl} target="_blank" rel="noreferrer"><Icon name="youtube" size={16} /> Subscribe <Icon name="arrow" size={15} /></a></div>
       </header>
 
       <main id="top">
@@ -272,7 +274,7 @@ function App() {
 
           <div className="results-row reveal"><span><b>{visibleVideos.length}</b> {visibleVideos.length === 1 ? 'showcase' : 'showcases'} found</span><span className="catalog-status"><i /> {syncState === 'database' ? `saved catalog · ${siteConfig.handle}` : syncState === 'live' ? `live feed · ${siteConfig.handle}` : `editable catalog · ${siteConfig.handle}`}</span></div>
           <div className="video-grid">
-            {visibleVideos.map((video, index) => <VideoCard key={video.id} video={video} index={index} />)}
+            {visibleVideos.map((video, index) => <VideoCard key={video.id} video={video} index={index} session={session} gateScripts={gateScripts} />)}
           </div>
           {visibleVideos.length === 0 && <div className="empty-state"><span><Icon name="search" size={22} /></span><h3>No scripts in this dimension.</h3><p>Try a different search or clear the search to see the full archive.</p><button className="text-link" onClick={() => setQuery('')}>Reset library <Icon name="arrow" size={15} /></button></div>}
         </section>
@@ -292,58 +294,58 @@ function App() {
   );
 }
 
+function AuthShell({ children, title = 'Enter the Vyntrix loop.' }) {
+  return <div className="admin-shell auth-shell"><header className="admin-header"><a className="brand" href="/"><BrandMark /><span>VYNTRIX <b>ACCESS</b></span></a><a className="admin-back" href="/">← Back to site</a></header><main className="auth-main"><div className="admin-login-mark"><BrandMark /></div><span className="section-kicker">// secure community access</span><h1>{title}</h1>{children}</main></div>;
+}
+
+function LoginApp() {
+  const [mode, setMode] = useState(new URLSearchParams(window.location.search).get('reset') ? 'reset' : 'login');
+  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+  const [password, setPassword] = useState('');
+  const [token, setToken] = useState(new URLSearchParams(window.location.search).get('reset') || '');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async (event) => {
+    event.preventDefault(); setBusy(true); setError(''); setMessage('');
+    const endpoint = mode === 'signup' ? '/api/auth/signup' : mode === 'reset' ? '/api/auth/reset-password' : mode === 'forgot' ? '/api/auth/forgot-password' : '/api/auth/login';
+    const body = mode === 'signup' ? { email, name, password } : mode === 'reset' ? { token, password } : mode === 'forgot' ? { email } : { email, password };
+    const response = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const payload = await response.json().catch(() => ({})); setBusy(false);
+    if (!response.ok) return setError(payload.error || 'Something went wrong.');
+    if (mode === 'forgot') return setMessage(payload.message || 'Check your email for the reset link.');
+    window.location.href = payload.user?.role === 'owner' ? '/admin' : '/';
+  };
+  const title = mode === 'signup' ? 'Create your member pass.' : mode === 'forgot' ? 'Reset your access.' : mode === 'reset' ? 'Choose a new password.' : 'Enter the Vyntrix loop.';
+  return <AuthShell title={title}><div className="auth-card"><div className="auth-tabs"><button className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setError(''); }}>Sign in</button><button className={mode === 'signup' ? 'active' : ''} onClick={() => { setMode('signup'); setError(''); }}>Create member account</button></div><form onSubmit={submit}>{mode === 'signup' && <label className="auth-field"><span>Display name</span><input value={name} onChange={(event) => setName(event.target.value)} placeholder="Your handle" required /></label>}{mode !== 'reset' && <label className="auth-field"><span>Email</span><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required /></label>}{mode !== 'forgot' && <label className="auth-field"><span>{mode === 'reset' ? 'New password' : 'Password'}</span><input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" minLength="8" required /></label>}{mode === 'reset' && <label className="auth-field"><span>Reset token</span><input value={token} onChange={(event) => setToken(event.target.value)} placeholder="Paste the reset token" required /></label>}{error && <div className="admin-alert">{error}</div>}{message && <div className="admin-success">{message}</div>}<button className="primary-button auth-submit" disabled={busy}><span>{busy ? 'Working…' : mode === 'signup' ? 'Create account' : mode === 'forgot' ? 'Request reset' : mode === 'reset' ? 'Save password' : 'Sign in'}</span><Icon name="arrow" size={17} /></button></form>{mode === 'login' && <div className="auth-links"><button onClick={() => setMode('forgot')}>Forgot password?</button><span>or</span><a href="/api/auth/login-owner">Sign in as owner with Manus</a></div>}{mode === 'forgot' && <button className="text-link" onClick={() => setMode('login')}>← Back to sign in</button>}{mode === 'reset' && <button className="text-link" onClick={() => setMode('login')}>← Back to sign in</button>}</div><p className="auth-note">Members can browse the archive. The owner dashboard and sync controls are restricted to the allowlisted owner account.</p></AuthShell>;
+}
+
 function AdminApp() {
   const [status, setStatus] = useState('loading');
   const [videos, setVideos] = useState([]);
   const [links, setLinks] = useState({});
+  const [modes, setModes] = useState({});
   const [query, setQuery] = useState('');
+  const [tab, setTab] = useState('overview');
+  const [settings, setSettings] = useState({ gateScripts: false, keywordPattern: 'SCRIPT HERE,GET SCRIPT,SCRIPT', lastSyncSummary: {} });
+  const [members, setMembers] = useState([]);
   const [saving, setSaving] = useState('');
-  const [saved, setSaved] = useState('');
+  const [busy, setBusy] = useState('');
   const [error, setError] = useState(new URLSearchParams(window.location.search).get('error'));
-
-  useEffect(() => {
-    fetch('/api/me')
-      .then(async (response) => {
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok || !payload.owner) throw new Error(payload.error || 'owner_login_required');
-        return fetch('/api/videos');
-      })
-      .then((response) => response.json())
-      .then((payload) => {
-        setVideos(payload.videos || []);
-        setLinks(Object.fromEntries((payload.videos || []).map((video) => [video.id, video.scriptUrl])));
-        setStatus('ready');
-      })
-      .catch((reason) => {
-        setError((current) => current || reason.message);
-        setStatus('logged-out');
-      });
-  }, []);
-
-  const saveLink = async (video) => {
-    setSaving(video.id);
-    setSaved('');
-    const response = await fetch(`/api/videos/${encodeURIComponent(video.id)}`, {
-      method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scriptUrl: links[video.id] })
-    });
-    if (response.ok) {
-      setSaved(video.id);
-      setTimeout(() => setSaved(''), 2200);
-    } else {
-      const payload = await response.json().catch(() => ({}));
-      setError(payload.error || 'Could not save that link.');
-    }
-    setSaving('');
-  };
-
+  const [notice, setNotice] = useState('');
+  const load = async () => { const me = await fetch('/api/me'); const identity = await me.json().catch(() => ({})); if (!me.ok || identity.user?.role !== 'owner') throw new Error(identity.error || 'owner_login_required'); const [videoResponse, settingsResponse, memberResponse] = await Promise.all([fetch('/api/videos'), fetch('/api/admin/settings'), fetch('/api/admin/members')]); const videoPayload = await videoResponse.json(); setVideos(videoPayload.videos || []); setLinks(Object.fromEntries((videoPayload.videos || []).map((video) => [video.id, video.scriptUrl]))); setModes(Object.fromEntries((videoPayload.videos || []).map((video) => [video.id, video.autoSyncEnabled]))); setSettings(await settingsResponse.json()); setMembers((await memberResponse.json()).members || []); setStatus('ready'); };
+  useEffect(() => { load().catch((reason) => { setError((current) => current || reason.message); setStatus('logged-out'); }); }, []);
+  const runAction = async (endpoint, options = {}) => { setBusy(endpoint); setError(''); setNotice(''); const response = await fetch(endpoint, { ...options, headers: { 'content-type': 'application/json', ...(options.headers || {}) } }); const payload = await response.json().catch(() => ({})); setBusy(''); if (!response.ok) throw new Error(payload.error || 'Action failed.'); return payload; };
+  const saveLink = async (video) => { setSaving(video.id); try { await runAction(`/api/admin/videos/${encodeURIComponent(video.id)}`, { method: 'PUT', body: JSON.stringify({ autoSyncEnabled: false, scriptUrl: links[video.id] }) }); setModes((current) => ({ ...current, [video.id]: false })); setNotice('Manual override saved.'); } catch (reason) { setError(reason.message); } setSaving(''); };
+  const toggleMode = async (video) => { const next = !modes[video.id]; try { await runAction(`/api/admin/videos/${encodeURIComponent(video.id)}`, { method: 'PUT', body: JSON.stringify({ autoSyncEnabled: next, scriptUrl: links[video.id] }) }); setModes((current) => ({ ...current, [video.id]: next })); setNotice(next ? 'Description sync enabled.' : 'Manual mode enabled.'); } catch (reason) { setError(reason.message); } };
+  const sync = async (endpoint) => { try { const payload = await runAction(endpoint, { method: 'POST', body: '{}' }); setNotice(`${payload.synced || 0} videos checked · ${payload.missing || 0} missing script links.`); await load(); } catch (reason) { setError(reason.message); } };
+  const saveSettings = async (event) => { event.preventDefault(); try { const next = await runAction('/api/admin/settings', { method: 'PUT', body: JSON.stringify(settings) }); setSettings(next); setNotice('Settings saved.'); } catch (reason) { setError(reason.message); } };
   const visibleVideos = videos.filter((video) => [video.title, video.game, video.id].join(' ').toLowerCase().includes(query.toLowerCase()));
-
   if (status === 'loading') return <div className="admin-shell"><div className="admin-loading">Loading owner controls…</div></div>;
-  if (status === 'logged-out') return (
-    <div className="admin-shell"><header className="admin-header"><a className="brand" href="/"><BrandMark /><span>VYNTRIX <b>SCRIPTS</b></span></a><a className="admin-back" href="/">← Back to site</a></header><main className="admin-login"><div className="admin-login-mark"><BrandMark /></div><span className="section-kicker">// private owner access</span><h1>Control your <em>script links.</em></h1><p>This dashboard is not a public signup. Sign in with Manus using the owner email allowlisted for this project.</p>{error === 'owner_only' && <div className="admin-alert">That account is not the Vyntrix owner account.</div>}<a className="primary-button" href="/api/auth/login"><span>Sign in as owner</span><Icon name="arrow" size={17} /></a><a className="text-link" href="/">Continue as guest <Icon name="arrow" size={15} /></a></main></div>
-  );
-
-  return <div className="admin-shell"><header className="admin-header"><a className="brand" href="/"><BrandMark /><span>VYNTRIX <b>OWNER</b></span></a><div className="admin-header-actions"><span className="owner-badge"><i /> Owner mode</span><button className="admin-back" onClick={() => fetch('/api/logout', { method: 'POST' }).then(() => { window.location.href = '/'; })}>Log out</button></div></header><main className="admin-main"><div className="admin-heading"><div><span className="section-kicker">// owner control room</span><h1>Set every <em>destination.</em></h1><p>Guests only see the public library. Changes here are saved to the project database and instantly power each card’s Get Script button.</p></div><a className="admin-back" href="/">← View public site</a></div><div className="admin-surface"><div className="admin-surface-top"><div><strong>{videos.length}</strong><span>videos in catalog</span></div><label className="search-field"><Icon name="search" size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a video to edit..." aria-label="Find a video" /></label></div><div className="admin-video-list">{visibleVideos.map((video) => <div className="admin-video-row" key={video.id}><img src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`} alt="" /><div className="admin-video-info"><strong>{video.title}</strong><span>{video.game} · {video.id}</span></div><div className="admin-link-editor"><input value={links[video.id] || ''} onChange={(event) => setLinks((current) => ({ ...current, [video.id]: event.target.value }))} aria-label={`Script link for ${video.title}`} /><button onClick={() => saveLink(video)} disabled={saving === video.id}>{saving === video.id ? 'Saving…' : saved === video.id ? 'Saved' : 'Save link'}</button></div></div>)}</div></div></main></div>;
+  if (status === 'logged-out') return <AuthShell title="Control your sync room."><p className="auth-intro">This dashboard is owner-only. Sign in with Manus using the allowlisted owner email to manage sync, members, stats, and every script destination.</p>{error === 'owner_only' && <div className="admin-alert">That Manus account is not the Vyntrix owner account.</div>}<a className="primary-button" href="/api/auth/login-owner"><span>Sign in as owner</span><Icon name="arrow" size={17} /></a><a className="text-link" href="/login">Member sign in <Icon name="arrow" size={15} /></a></AuthShell>;
+  const missing = videos.filter((video) => video.missingScript);
+  return <div className="admin-shell"><header className="admin-header"><a className="brand" href="/"><BrandMark /><span>VYNTRIX <b>OWNER</b></span></a><div className="admin-header-actions"><span className="owner-badge"><i /> Owner mode</span><button className="admin-back" onClick={() => fetch('/api/logout', { method: 'POST' }).then(() => { window.location.href = '/'; })}>Log out</button></div></header><main className="admin-main"><div className="admin-heading"><div><span className="section-kicker">// owner control room</span><h1>Keep the signal <em>moving.</em></h1><p>Sync new uploads, pull script destinations from descriptions, refresh cached stats, and manage who can enter the library.</p></div><a className="admin-back" href="/">← View public site</a></div>{error && <div className="admin-alert">{error}</div>}{notice && <div className="admin-success">{notice}</div>}<div className="admin-tabs">{[['overview','Overview'],['videos','Video sync'],['members','Members'],['settings','Settings']].map(([value, label]) => <button key={value} className={tab === value ? 'active' : ''} onClick={() => setTab(value)}>{label}</button>)}</div>{tab === 'overview' && <div className="admin-overview-grid"><div className="metric-card"><span>Catalog</span><strong>{videos.length}</strong><small>videos indexed</small></div><div className="metric-card"><span>Needs attention</span><strong className={missing.length ? 'warning-number' : ''}>{missing.length}</strong><small>missing script links</small></div><div className="metric-card"><span>Members</span><strong>{members.length}</strong><small>registered accounts</small></div><div className="admin-surface admin-command-surface"><div><span className="section-kicker">// fast controls</span><h2>Run the next <em>drop.</em></h2><p>{settings.lastSyncSummary?.completedAt ? `Last sync ${new Date(settings.lastSyncSummary.completedAt).toLocaleString()}.` : 'No sync has been recorded yet.'}</p></div><div className="admin-command-row"><button className="primary-button" onClick={() => sync('/api/admin/sync')} disabled={Boolean(busy)}><span>{busy === '/api/admin/sync' ? 'Syncing…' : 'Sync all videos'}</span><Icon name="arrow" size={17} /></button><button className="secondary-button" onClick={() => sync('/api/admin/refresh-stats')} disabled={Boolean(busy)}>{busy === '/api/admin/refresh-stats' ? 'Refreshing…' : 'Refresh stats'}</button></div></div>{missing.length > 0 && <div className="admin-surface warning-surface"><span className="section-kicker">// fix queue</span><h2>Descriptions without <em>links.</em></h2><p>These auto-sync videos need a matching URL in the YouTube description or a manual override.</p><div className="warning-list">{missing.slice(0, 8).map((video) => <button key={video.id} onClick={() => { setTab('videos'); setQuery(video.title); }}>{video.title}<span>→</span></button>)}</div></div>}</div>}{tab === 'videos' && <div className="admin-surface"><div className="admin-surface-top"><div><strong>{videos.length}</strong><span>videos in catalog</span></div><label className="search-field"><Icon name="search" size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a video to edit..." aria-label="Find a video" /></label></div><div className="admin-video-list">{visibleVideos.map((video) => <div className="admin-video-row" key={video.id}><img src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`} alt="" /><div className="admin-video-info"><strong>{video.title}</strong><span>{video.game} · {video.views.toLocaleString()} views</span></div><div className="admin-link-editor"><div className="mode-line"><label><input type="checkbox" checked={Boolean(modes[video.id])} onChange={() => toggleMode(video)} /> Auto-sync description</label>{video.missingScript && <span className="warning-badge">missing link</span>}</div><input value={links[video.id] || ''} onChange={(event) => setLinks((current) => ({ ...current, [video.id]: event.target.value }))} placeholder={modes[video.id] ? 'Auto-sync is on' : 'https://destination.example'} aria-label={`Script link for ${video.title}`} disabled={Boolean(modes[video.id])} /><button onClick={() => saveLink(video)} disabled={saving === video.id || Boolean(modes[video.id])}>{saving === video.id ? 'Saving…' : 'Save override'}</button></div></div>)}</div></div>}{tab === 'members' && <div className="admin-surface admin-panel"><div className="panel-heading"><div><span className="section-kicker">// access list</span><h2>Manage <em>members.</em></h2></div><span className="owner-badge"><i /> {members.length} active records</span></div><div className="member-list">{members.length ? members.map((member) => <div className="member-row" key={member.id}><div><strong>{member.name}</strong><span>{member.email}</span></div><button className="secondary-button" onClick={async () => { try { const payload = await runAction(`/api/admin/members/${member.id}`, { method: 'PUT', body: JSON.stringify({ active: !member.active }) }); setMembers((current) => current.map((item) => item.id === member.id ? { ...item, active: payload.member.active } : item)); } catch (reason) { setError(reason.message); } }}>{member.active ? 'Disable' : 'Enable'}</button><button className="text-link" onClick={async () => { try { const payload = await runAction(`/api/admin/members/${member.id}/reset`, { method: 'POST', body: '{}' }); await navigator.clipboard?.writeText(payload.resetUrl); setNotice('Reset link copied to clipboard.'); } catch (reason) { setError(reason.message); } }}>Reset link</button></div>) : <div className="empty-admin">No members yet. Share `/login` to let the community create accounts.</div>}</div></div>}{tab === 'settings' && <div className="admin-surface admin-panel"><div className="panel-heading"><div><span className="section-kicker">// automation settings</span><h2>Shape the <em>rules.</em></h2></div></div><form className="settings-form" onSubmit={saveSettings}><label className="toggle-row"><span><strong>Gate Get Script links</strong><small>Visitors must sign in as a member or owner before opening a script destination.</small></span><input type="checkbox" checked={settings.gateScripts} onChange={(event) => setSettings((current) => ({ ...current, gateScripts: event.target.checked }))} /></label><label className="auth-field"><span>Description keyword pattern</span><input value={settings.keywordPattern} onChange={(event) => setSettings((current) => ({ ...current, keywordPattern: event.target.value }))} placeholder="SCRIPT HERE, GET SCRIPT, SCRIPT" /><small>Comma, pipe, or newline separated. Matching is case-insensitive and accepts flexible punctuation before the URL.</small></label><button className="primary-button" disabled={Boolean(busy)}><span>{busy === '/api/admin/settings' ? 'Saving…' : 'Save settings'}</span><Icon name="arrow" size={17} /></button></form></div>}</main></div>;
 }
 
-createRoot(document.getElementById('root')).render(window.location.pathname === '/admin' ? <AdminApp /> : <App />);
+createRoot(document.getElementById('root')).render(window.location.pathname === '/admin' ? <AdminApp /> : window.location.pathname === '/login' ? <LoginApp /> : <App />);

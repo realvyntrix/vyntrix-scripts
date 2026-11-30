@@ -1,0 +1,118 @@
+import { siteConfig } from '../src/config.js';
+import { getSetting, listVideos, upsertYouTubeVideo, updateSyncRun } from './db.js';
+
+function apiKey() {
+  return String(process.env.YOUTUBE_DATA_API_KEY || '').trim();
+}
+
+function youtubeUrl(pathname, params = {}) {
+  const url = new URL(`https://www.googleapis.com/youtube/v3/${pathname}`);
+  url.searchParams.set('key', apiKey());
+  Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
+  return url;
+}
+
+async function youtubeRequest(pathname, params) {
+  if (!apiKey()) throw Object.assign(new Error('YOUTUBE_DATA_API_KEY is not configured.'), { statusCode: 503 });
+  const response = await fetch(youtubeUrl(pathname, params));
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(payload.error?.message || 'YouTube API request failed.'), { statusCode: response.status });
+  return payload;
+}
+
+function parseDuration(value) {
+  const match = String(value || '').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i);
+  if (!match) return 0;
+  return Number(match[1] || 0) * 3600 + Number(match[2] || 0) * 60 + Number(match[3] || 0);
+}
+
+function formatDuration(seconds) {
+  const total = Number(seconds || 0);
+  if (!total) return 'watch';
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const remainder = total % 60;
+  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}` : `${minutes}:${String(remainder).padStart(2, '0')}`;
+}
+
+function isShortVideo(item) {
+  const seconds = parseDuration(item.contentDetails?.duration);
+  const title = String(item.snippet?.title || '').toLowerCase();
+  const description = String(item.snippet?.description || '').toLowerCase();
+  return seconds > 0 && seconds <= 60 || title.includes('#shorts') || description.includes('/shorts/');
+}
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export function extractScriptLink(description, keywordPattern = 'SCRIPT HERE,GET SCRIPT,SCRIPT') {
+  const text = String(description || '');
+  const keywords = String(keywordPattern || 'SCRIPT HERE,GET SCRIPT,SCRIPT').split(/[\n,|]+/).map((item) => item.trim()).filter(Boolean);
+  for (const keyword of keywords) {
+    const normalized = keyword.replace(/[：:：\-]+$/u, '').trim();
+    const phrase = escapeRegExp(normalized).replace(/\s+/g, '\\s*');
+    const expression = new RegExp(`${phrase}[^\\S\\r\\n]*(?:[:：=\\-]|=>)?[^\\S\\r\\n]*(?:[([{<])?[^\\S\\r\\n]*(https?:\\/\\/[^\\s)\\]}>,'\"]+)`, 'iu');
+    const match = text.match(expression);
+    if (match?.[1]) return match[1].replace(/[.,!?]+$/g, '');
+  }
+  return '';
+}
+
+async function uploadVideoIds() {
+  const channel = await youtubeRequest('channels', { part: 'contentDetails', id: siteConfig.channelId });
+  const uploads = channel.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+  if (!uploads) return [];
+  const ids = [];
+  let pageToken = '';
+  for (let page = 0; page < 10; page += 1) {
+    const payload = await youtubeRequest('playlistItems', { part: 'contentDetails,snippet', playlistId: uploads, maxResults: 50, ...(pageToken ? { pageToken } : {}) });
+    payload.items?.forEach((item) => { if (item.contentDetails?.videoId) ids.push(item.contentDetails.videoId); });
+    pageToken = payload.nextPageToken || '';
+    if (!pageToken) break;
+  }
+  return ids;
+}
+
+async function fetchVideoDetails(ids) {
+  const result = [];
+  for (let index = 0; index < ids.length; index += 50) {
+    const payload = await youtubeRequest('videos', { part: 'snippet,contentDetails,statistics', id: ids.slice(index, index + 50).join(',') });
+    result.push(...(payload.items || []));
+  }
+  return result;
+}
+
+export async function syncYouTubeCatalog({ statsOnly = false } = {}) {
+  const existing = await listVideos({ includePrivate: true });
+  const ids = statsOnly ? existing.map((video) => video.id) : Array.from(new Set([...existing.map((video) => video.id), ...(await uploadVideoIds())]));
+  const details = await fetchVideoDetails(ids);
+  const keywordPattern = await getSetting('script_keyword_pattern') || 'SCRIPT HERE,GET SCRIPT,SCRIPT';
+  const accepted = details.filter((item) => !isShortVideo(item));
+  let synced = 0;
+  let missing = 0;
+  for (const item of accepted) {
+    const description = item.snippet?.description || '';
+    const durationSeconds = parseDuration(item.contentDetails?.duration);
+    const extracted = statsOnly ? undefined : extractScriptLink(description, keywordPattern);
+    const result = await upsertYouTubeVideo({
+      id: item.id,
+      title: item.snippet?.title || item.id,
+      publishedAt: item.snippet?.publishedAt || new Date().toISOString(),
+      description,
+      duration: formatDuration(durationSeconds),
+      durationSeconds,
+      views: Number(item.statistics?.viewCount || 0),
+      youtubeUrl: `https://www.youtube.com/watch?v=${item.id}`,
+      extractedScriptUrl: extracted,
+      isShort: false
+    }, { statsOnly });
+    synced += 1;
+    if (result.missingScript) missing += 1;
+  }
+  const summary = { synced, missing, total: accepted.length, skippedShorts: details.length - accepted.length, statsOnly, completedAt: new Date().toISOString() };
+  await updateSyncRun(summary);
+  return summary;
+}
+
+export { parseDuration };

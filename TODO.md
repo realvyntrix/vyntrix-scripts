@@ -1,14 +1,21 @@
-# Vyntrix Scripts delivery
+# Vyntrix Scripts upgrade outcomes
 
-- [x] Hero section with the Vyntrix Scripts channel name, concise Roblox scripting tagline, subscribe CTA, and animated neon background.
-- [x] Responsive video catalog displaying YouTube videos as thumbnail cards with click-to-play behavior.
-- [x] Per-video glowing Get Script button linking to its configured destination URL in a new tab.
-- [x] Full imported archive from the public YouTube Videos tab, plus automatic RSS refresh for new uploads with matching script links preserved and a fallback when the feed is blocked.
-- [x] Search bar for quickly finding videos by title, game, or category.
-- [x] Filter and sort controls including newest and most popular ordering.
-- [x] Dark neon visual system with glassmorphism cards, soft blur, glowing borders, gradient accents, floating particles, hover lift, thumbnail zoom, and scroll reveal.
-- [x] Responsive layouts and touch-friendly interactions across mobile, tablet, and desktop.
-- [x] Footer with configurable YouTube, Discord, and website social links.
-- [x] Clean React/Vite implementation with deployment instructions for adding videos and changing script links.
-- [x] Keep the video library on a single All-videos view with no category filter buttons.
-- [x] Separate public guests from the owner through Manus OAuth: guests can browse, while only the allowlisted owner can access `/admin` and persist video destination-link edits.
+- [x] Preserve the existing public Vyntrix neon/glass UI, hero, video cards, search/sort behavior, responsive layouts, and social footer while extending the app.
+
+- [ ] Add a modern `/login` experience matching the existing vibrant glass/neon style with member sign in, member signup, forgot-password flow, and an owner sign-in path. Support two roles: the allowlisted owner has full control; members can log in and browse. Use hashed passwords, protected routes, secure sessions, and no public owner self-promotion.
+
+- [ ] Extend the owner dashboard with sync controls, member management, settings, and per-video script-link controls. Guests and members must not be able to edit catalog data.
+
+- [ ] Add an optional settings toggle that gates every Get Script destination behind a logged-in member or owner session, while leaving public browsing available.
+
+- [ ] Connect server-side YouTube Data API access to the existing Vyntrix channel ID. Automatically import new non-Shorts uploads, preserve existing manual overrides, and provide an idempotent scheduled sync handler suitable for a 5–10 minute published heartbeat schedule.
+
+- [ ] Cache YouTube view counts in the database. Display cached counts on each card, refresh the public catalog automatically every 30–60 seconds without a page reload, and provide an owner-only Refresh stats action that respects API quota.
+
+- [ ] Read each video's YouTube description and extract HTTP(S) script URLs from flexible case-insensitive lines such as `SCRIPT HERE:`, `SCRIPT:`, and `GET SCRIPT:`. Make the keyword pattern configurable.
+
+- [ ] Add an owner-only Sync all videos action that processes the existing archive and new uploads. Add a per-video Auto-sync from description toggle defaulting ON; manual overrides must never be overwritten. Show missing-link warnings in the dashboard.
+
+- [ ] Re-check descriptions during scheduled syncs and update auto-synced links when the YouTube description changes, without changing manual overrides.
+
+- [ ] Provide a short YouTube setup guide covering the API key secret, channel ID, description patterns, scheduled sync activation after publication, quota-aware caching, manual overrides, and troubleshooting.

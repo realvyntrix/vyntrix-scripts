@@ -1,107 +1,192 @@
 import mysql from 'mysql2/promise';
 import { videos as seedVideos } from '../src/config.js';
+import { hashToken, normalizeEmail, ownerEmail } from './auth.js';
 
 let pool;
-let memoryVideos = seedVideos.map((video) => ({ ...video }));
-
-function toApiVideo(row) {
-  return {
-    id: row.id,
-    title: row.title,
-    game: row.game,
-    views: Number(row.views || 0),
-    publishedAt: row.published_at instanceof Date ? row.published_at.toISOString() : row.published_at,
-    publishedLabel: row.published_label,
-    duration: row.duration,
-    scriptUrl: row.script_url,
-    sortOrder: Number(row.sort_order || 0)
-  };
-}
+let memoryVideos = seedVideos.map((video) => ({ ...video, description: '', autoSyncEnabled: true, scriptSource: video.scriptUrl ? 'manual' : 'none', durationSeconds: 0, missingScript: !video.scriptUrl }));
+const memoryUsers = [];
+const memorySessions = new Map();
+const memoryResets = new Map();
+const memorySettings = { gate_scripts: '0', script_keyword_pattern: 'SCRIPT HERE,GET SCRIPT,SCRIPT', last_sync_summary: '{}' };
 
 function getPool() {
   if (pool || !process.env.DATABASE_URL) return pool;
   const url = new URL(process.env.DATABASE_URL);
-  pool = mysql.createPool({
-    host: url.hostname,
-    port: Number(url.port || 3306),
-    user: decodeURIComponent(url.username),
-    password: decodeURIComponent(url.password),
-    database: url.pathname.replace(/^\//, ''),
-    ssl: { rejectUnauthorized: false },
-    waitForConnections: true,
-    connectionLimit: 5,
-    maxIdle: 3,
-    idleTimeout: 240000,
-    enableKeepAlive: true
-  });
+  pool = mysql.createPool({ host: url.hostname, port: Number(url.port || 3306), user: decodeURIComponent(url.username), password: decodeURIComponent(url.password), database: url.pathname.replace(/^\//, ''), ssl: { rejectUnauthorized: false }, waitForConnections: true, connectionLimit: 5, maxIdle: 3, idleTimeout: 240000, enableKeepAlive: true });
   return pool;
 }
 
+async function addColumn(db, sql) {
+  try { await db.query(sql); } catch (error) { if (!/duplicate column|already exists/i.test(error.message)) throw error; }
+}
+
+function toApiVideo(row) {
+  const publishedAt = row.published_at instanceof Date ? row.published_at.toISOString() : row.published_at;
+  return {
+    id: row.id, title: row.title, game: row.game, views: Number(row.views || 0), publishedAt,
+    publishedLabel: row.published_label || (publishedAt ? new Date(publishedAt).toLocaleDateString() : 'channel archive'),
+    duration: row.duration || 'watch', durationSeconds: Number(row.duration_seconds || 0), scriptUrl: row.script_url || '',
+    autoSyncEnabled: Boolean(row.auto_sync_enabled), scriptSource: row.script_source || 'none', description: row.description || '',
+    missingScript: Boolean(row.auto_sync_enabled && !row.script_url), youtubeUrl: row.youtube_url || `https://www.youtube.com/watch?v=${row.id}`,
+    lastSyncedAt: row.last_synced_at, sortOrder: Number(row.sort_order || 0)
+  };
+}
+
+const videoSelect = 'id, title, game, views, published_at, published_label, duration, duration_seconds, description, script_url, auto_sync_enabled, script_source, youtube_url, last_synced_at, sort_order';
+
 export async function initializeDatabase() {
   const db = getPool();
-  if (!db) return;
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS videos (
-      id VARCHAR(32) PRIMARY KEY,
-      title TEXT NOT NULL,
-      game VARCHAR(255) NOT NULL,
-      views INT NOT NULL DEFAULT 0,
-      published_at DATETIME NULL,
-      published_label VARCHAR(80) NOT NULL,
-      duration VARCHAR(20) NOT NULL,
-      script_url TEXT NOT NULL,
-      sort_order INT NOT NULL DEFAULT 0,
-      updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    )
-  `);
-
+  if (!db) {
+    if (!memoryUsers.some((user) => user.email === ownerEmail())) memoryUsers.push({ id: 'owner', email: ownerEmail(), name: 'Vyntrix Owner', role: 'owner', password_hash: null, active: true });
+    return;
+  }
+  await db.query(`CREATE TABLE IF NOT EXISTS videos (id VARCHAR(32) PRIMARY KEY, title TEXT NOT NULL, game VARCHAR(255) NOT NULL, views BIGINT NOT NULL DEFAULT 0, published_at DATETIME NULL, published_label VARCHAR(80) NOT NULL, duration VARCHAR(20) NOT NULL, script_url TEXT NOT NULL, sort_order INT NOT NULL DEFAULT 0, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)`);
+  await addColumn(db, 'ALTER TABLE videos ADD COLUMN duration_seconds INT NOT NULL DEFAULT 0');
+  await addColumn(db, 'ALTER TABLE videos ADD COLUMN description MEDIUMTEXT NOT NULL');
+  await addColumn(db, 'ALTER TABLE videos ADD COLUMN auto_sync_enabled BOOLEAN NOT NULL DEFAULT TRUE');
+  await addColumn(db, "ALTER TABLE videos ADD COLUMN script_source VARCHAR(24) NOT NULL DEFAULT 'manual'");
+  await addColumn(db, 'ALTER TABLE videos ADD COLUMN youtube_url VARCHAR(255) NOT NULL DEFAULT \'\'');
+  await addColumn(db, 'ALTER TABLE videos ADD COLUMN last_synced_at DATETIME NULL');
+  await db.query(`CREATE TABLE IF NOT EXISTS users (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(255) NOT NULL UNIQUE, name VARCHAR(80) NOT NULL, password_hash TEXT NULL, role ENUM('owner','member') NOT NULL DEFAULT 'member', active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)`);
+  await db.query(`CREATE TABLE IF NOT EXISTS sessions (token_hash CHAR(64) PRIMARY KEY, user_id BIGINT UNSIGNED NOT NULL, expires_at DATETIME NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX sessions_user_idx (user_id), INDEX sessions_expiry_idx (expires_at))`);
+  await db.query(`CREATE TABLE IF NOT EXISTS password_resets (token_hash CHAR(64) PRIMARY KEY, user_id BIGINT UNSIGNED NOT NULL, expires_at DATETIME NOT NULL, used_at DATETIME NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX resets_user_idx (user_id))`);
+  await db.query(`CREATE TABLE IF NOT EXISTS app_settings (setting_key VARCHAR(80) PRIMARY KEY, setting_value TEXT NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)`);
+  const [ownerRows] = await db.query('SELECT id FROM users WHERE email = ?', [ownerEmail()]);
+  if (!ownerRows.length) await db.query('INSERT INTO users (email, name, role, active) VALUES (?, ?, \'owner\', TRUE)', [ownerEmail(), 'Vyntrix Owner']);
+  await db.query("INSERT INTO app_settings (setting_key, setting_value) VALUES ('gate_scripts', '0'), ('script_keyword_pattern', 'SCRIPT HERE,GET SCRIPT,SCRIPT'), ('last_sync_summary', '{}') ON DUPLICATE KEY UPDATE setting_key = VALUES(setting_key)");
   for (const video of seedVideos) {
-    await db.query(
-      `INSERT INTO videos (id, title, game, views, published_at, published_label, duration, script_url, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE
-         title = VALUES(title), game = VALUES(game), views = VALUES(views),
-         published_at = VALUES(published_at), published_label = VALUES(published_label),
-         duration = VALUES(duration), sort_order = VALUES(sort_order)`,
-      [video.id, video.title, video.game, video.views || 0, video.publishedAt ? new Date(video.publishedAt) : null, video.publishedLabel || 'channel archive', video.duration || 'watch', video.scriptUrl || '', video.sortOrder || 0]
-    );
+    await db.query(`INSERT INTO videos (id, title, game, views, published_at, published_label, duration, duration_seconds, description, script_url, sort_order, youtube_url, auto_sync_enabled, script_source) VALUES (?, ?, ?, ?, ?, ?, ?, 0, '', ?, ?, ?, TRUE, 'seed') ON DUPLICATE KEY UPDATE title = VALUES(title), game = VALUES(game), views = GREATEST(views, VALUES(views)), published_at = VALUES(published_at), published_label = VALUES(published_label), duration = VALUES(duration), sort_order = VALUES(sort_order), youtube_url = VALUES(youtube_url)`, [video.id, video.title, video.game, video.views || 0, video.publishedAt ? new Date(video.publishedAt) : null, video.publishedLabel || 'channel archive', video.duration || 'watch', video.scriptUrl || '', video.sortOrder || 0, `https://www.youtube.com/watch?v=${video.id}`]);
   }
 }
 
-export async function listVideos() {
+export async function listVideos({ includePrivate = false } = {}) {
   const db = getPool();
   if (!db) return memoryVideos.map((video) => ({ ...video }));
-  const [rows] = await db.query('SELECT id, title, game, views, published_at, published_label, duration, script_url, sort_order FROM videos ORDER BY sort_order ASC');
-  return rows.map(toApiVideo);
+  const [rows] = await db.query(`SELECT ${videoSelect} FROM videos ORDER BY sort_order ASC, published_at DESC`);
+  return rows.map(toApiVideo).map((video) => includePrivate ? video : ({ ...video, description: undefined }));
 }
 
 export async function updateVideoLink(id, scriptUrl) {
   const normalized = String(scriptUrl || '').trim();
-  if (!/^https?:\/\/[^\s]+$/i.test(normalized)) {
-    const error = new Error('Enter a complete http(s) URL.');
-    error.statusCode = 400;
-    throw error;
-  }
-
+  if (normalized && !/^https?:\/\/[^\s]+$/i.test(normalized)) throw Object.assign(new Error('Enter a complete http(s) URL.'), { statusCode: 400 });
   const db = getPool();
   if (!db) {
-    const match = memoryVideos.find((video) => video.id === id);
-    if (!match) {
-      const error = new Error('Video not found.');
-      error.statusCode = 404;
-      throw error;
-    }
-    match.scriptUrl = normalized;
-    return { ...match };
+    const match = memoryVideos.find((video) => video.id === id); if (!match) throw Object.assign(new Error('Video not found.'), { statusCode: 404 });
+    match.scriptUrl = normalized; match.autoSyncEnabled = false; match.scriptSource = normalized ? 'manual' : 'none'; return { ...match };
   }
-
-  const [result] = await db.query('UPDATE videos SET script_url = ? WHERE id = ?', [normalized, id]);
-  if (!result.affectedRows) {
-    const error = new Error('Video not found.');
-    error.statusCode = 404;
-    throw error;
-  }
-  const [rows] = await db.query('SELECT id, title, game, views, published_at, published_label, duration, script_url, sort_order FROM videos WHERE id = ?', [id]);
-  return toApiVideo(rows[0]);
+  const [result] = await db.query("UPDATE videos SET script_url = ?, auto_sync_enabled = FALSE, script_source = 'manual' WHERE id = ?", [normalized, id]);
+  if (!result.affectedRows) throw Object.assign(new Error('Video not found.'), { statusCode: 404 });
+  const [rows] = await db.query(`SELECT ${videoSelect} FROM videos WHERE id = ?`, [id]); return toApiVideo(rows[0]);
 }
+
+export async function upsertYouTubeVideo(data, { statsOnly = false } = {}) {
+  const db = getPool();
+  const existing = (await listVideos({ includePrivate: true })).find((video) => video.id === data.id);
+  const shouldAutoSync = existing ? existing.autoSyncEnabled : true;
+  const nextScript = statsOnly ? (existing?.scriptUrl || '') : (shouldAutoSync ? (data.extractedScriptUrl || '') : (existing?.scriptUrl || ''));
+  const source = statsOnly ? (existing?.scriptSource || (nextScript ? 'manual' : 'none')) : (shouldAutoSync ? (data.extractedScriptUrl ? 'description' : 'none') : (existing?.scriptSource || (nextScript ? 'manual' : 'none')));
+  const description = statsOnly ? (existing?.description || '') : (data.description || '');
+  const missingScript = shouldAutoSync && !nextScript;
+  const publishedAt = data.publishedAt ? new Date(data.publishedAt) : null;
+  const game = existing?.game || String(data.title || '').split('|')[0].replace(/^BEST\s+/i, '').trim().slice(0, 255) || 'Roblox';
+  const sortOrder = existing?.sortOrder ?? -1;
+  if (!db) {
+    const index = memoryVideos.findIndex((video) => video.id === data.id);
+    const next = { ...(index >= 0 ? memoryVideos[index] : {}), ...data, description, game, scriptUrl: nextScript, autoSyncEnabled: shouldAutoSync, scriptSource: source, missingScript, sortOrder, publishedLabel: data.publishedAt ? 'recent upload' : 'channel archive', lastSyncedAt: new Date().toISOString() };
+    if (index >= 0) memoryVideos[index] = next; else memoryVideos.unshift(next);
+    return next;
+  }
+  await db.query(`INSERT INTO videos (id, title, game, views, published_at, published_label, duration, duration_seconds, description, script_url, auto_sync_enabled, script_source, youtube_url, last_synced_at, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?) ON DUPLICATE KEY UPDATE title = VALUES(title), game = VALUES(game), views = VALUES(views), published_at = VALUES(published_at), published_label = VALUES(published_label), duration = VALUES(duration), duration_seconds = VALUES(duration_seconds), description = IF(VALUES(description) = '', description, VALUES(description)), script_url = IF(auto_sync_enabled, VALUES(script_url), script_url), script_source = IF(auto_sync_enabled, VALUES(script_source), script_source), youtube_url = VALUES(youtube_url), last_synced_at = NOW()`, [data.id, data.title, game, data.views || 0, publishedAt, data.publishedAt ? 'recent upload' : 'channel archive', data.duration || 'watch', data.durationSeconds || 0, description, nextScript, shouldAutoSync, source, data.youtubeUrl || `https://www.youtube.com/watch?v=${data.id}`, sortOrder]);
+  const [rows] = await db.query(`SELECT ${videoSelect} FROM videos WHERE id = ?`, [data.id]); return { ...toApiVideo(rows[0]), missingScript };
+}
+
+export async function setVideoSyncMode(id, autoSyncEnabled, scriptUrl) {
+  const db = getPool();
+  const enabled = Boolean(autoSyncEnabled);
+  const normalized = String(scriptUrl || '').trim();
+  if (!enabled && normalized && !/^https?:\/\/[^\s]+$/i.test(normalized)) throw Object.assign(new Error('Enter a complete http(s) URL.'), { statusCode: 400 });
+  if (!db) {
+    const video = memoryVideos.find((item) => item.id === id); if (!video) throw Object.assign(new Error('Video not found.'), { statusCode: 404 });
+    video.autoSyncEnabled = enabled; if (enabled) { video.scriptUrl = ''; video.scriptSource = 'none'; video.missingScript = true; } else { video.scriptUrl = normalized; video.scriptSource = 'manual'; } return { ...video };
+  }
+  const [result] = await db.query(enabled ? "UPDATE videos SET auto_sync_enabled = TRUE, script_url = '', script_source = 'none' WHERE id = ?" : "UPDATE videos SET auto_sync_enabled = FALSE, script_url = ?, script_source = 'manual' WHERE id = ?", enabled ? [id] : [normalized, id]);
+  if (!result.affectedRows) throw Object.assign(new Error('Video not found.'), { statusCode: 404 });
+  const [rows] = await db.query(`SELECT ${videoSelect} FROM videos WHERE id = ?`, [id]); return toApiVideo(rows[0]);
+}
+
+export async function getSetting(key) {
+  const db = getPool(); if (!db) return memorySettings[key] || '';
+  const [rows] = await db.query('SELECT setting_value FROM app_settings WHERE setting_key = ?', [key]); return rows[0]?.setting_value || '';
+}
+
+export async function getSettings() {
+  const db = getPool(); if (!db) return { gateScripts: memorySettings.gate_scripts === '1', keywordPattern: memorySettings.script_keyword_pattern, lastSyncSummary: JSON.parse(memorySettings.last_sync_summary || '{}') };
+  const [rows] = await db.query('SELECT setting_key, setting_value FROM app_settings'); const values = Object.fromEntries(rows.map((row) => [row.setting_key, row.setting_value]));
+  return { gateScripts: values.gate_scripts === '1', keywordPattern: values.script_keyword_pattern || 'SCRIPT HERE,GET SCRIPT,SCRIPT', lastSyncSummary: JSON.parse(values.last_sync_summary || '{}') };
+}
+
+export async function saveSettings({ gateScripts, keywordPattern }) {
+  const db = getPool(); const values = { gate_scripts: gateScripts ? '1' : '0', script_keyword_pattern: String(keywordPattern || 'SCRIPT HERE,GET SCRIPT,SCRIPT').slice(0, 240) };
+  if (!db) { Object.assign(memorySettings, values); return getSettings(); }
+  for (const [key, value] of Object.entries(values)) await db.query('INSERT INTO app_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [key, value]);
+  return getSettings();
+}
+
+export async function updateSyncRun(summary) {
+  const db = getPool(); memorySettings.last_sync_summary = JSON.stringify(summary);
+  if (db) await db.query("INSERT INTO app_settings (setting_key, setting_value) VALUES ('last_sync_summary', ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)", [JSON.stringify(summary)]);
+}
+
+export async function findUserByEmail(email) {
+  const normalized = normalizeEmail(email); const db = getPool();
+  if (!db) return memoryUsers.find((user) => user.email === normalized) || null;
+  const [rows] = await db.query('SELECT id, email, name, password_hash, role, active, created_at FROM users WHERE email = ?', [normalized]); return rows[0] || null;
+}
+
+export async function findUserById(id) {
+  const db = getPool(); if (!db) return memoryUsers.find((user) => String(user.id) === String(id)) || null;
+  const [rows] = await db.query('SELECT id, email, name, password_hash, role, active, created_at FROM users WHERE id = ?', [id]); return rows[0] || null;
+}
+
+export async function createMember({ email, name, passwordHash }) {
+  const normalized = normalizeEmail(email); const db = getPool();
+  if (!db) { if (memoryUsers.some((user) => user.email === normalized)) throw Object.assign(new Error('An account with that email already exists.'), { statusCode: 409 }); const user = { id: String(Date.now()), email: normalized, name, password_hash: passwordHash, role: 'member', active: true }; memoryUsers.push(user); return user; }
+  try { const [result] = await db.query('INSERT INTO users (email, name, password_hash, role, active) VALUES (?, ?, ?, \'member\', TRUE)', [normalized, name, passwordHash]); return findUserById(result.insertId); } catch (error) { if (error.code === 'ER_DUP_ENTRY') throw Object.assign(new Error('An account with that email already exists.'), { statusCode: 409 }); throw error; }
+}
+
+export async function listMembers() {
+  const db = getPool(); if (!db) return memoryUsers.filter((user) => user.role === 'member').map((user) => ({ id: user.id, email: user.email, name: user.name, active: user.active, created_at: user.created_at }));
+  const [rows] = await db.query("SELECT id, email, name, active, created_at FROM users WHERE role = 'member' ORDER BY created_at DESC"); return rows;
+}
+
+export async function setMemberActive(id, active) {
+  const db = getPool(); if (!db) { const user = memoryUsers.find((item) => String(item.id) === String(id)); if (!user) throw Object.assign(new Error('Member not found.'), { statusCode: 404 }); user.active = Boolean(active); return user; }
+  const [result] = await db.query("UPDATE users SET active = ? WHERE id = ? AND role = 'member'", [Boolean(active), id]); if (!result.affectedRows) throw Object.assign(new Error('Member not found.'), { statusCode: 404 }); return findUserById(id);
+}
+
+export async function createSession(userId, token, expiresAt) {
+  const db = getPool(); if (!db) { memorySessions.set(hashToken(token), { userId, expiresAt: new Date(expiresAt).getTime() }); return; }
+  await db.query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', [hashToken(token), userId, expiresAt]);
+}
+
+export async function findSession(token) {
+  const db = getPool();
+  if (!db) { const session = memorySessions.get(hashToken(token)); if (!session || session.expiresAt <= Date.now()) { memorySessions.delete(hashToken(token)); return null; } const user = memoryUsers.find((item) => String(item.id) === String(session.userId) && item.active); return user || null; }
+  const [rows] = await db.query('SELECT s.user_id, u.id, u.email, u.name, u.role, u.active FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > NOW() AND u.active = TRUE', [hashToken(token)]); return rows[0] || null;
+}
+
+export async function deleteSession(token) { const db = getPool(); if (db) await db.query('DELETE FROM sessions WHERE token_hash = ?', [hashToken(token)]); else memorySessions.delete(hashToken(token)); }
+
+export async function createPasswordReset(userId, token, expiresAt) { const db = getPool(); if (db) await db.query('INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)', [hashToken(token), userId, expiresAt]); else memoryResets.set(hashToken(token), { userId, expiresAt: new Date(expiresAt).getTime() }); }
+
+export async function consumePasswordReset(token) {
+  const db = getPool();
+  if (!db) { const key = hashToken(token); const reset = memoryResets.get(key); if (!reset || reset.expiresAt <= Date.now()) { memoryResets.delete(key); return null; } memoryResets.delete(key); return findUserById(reset.userId); }
+  const key = hashToken(token);
+  const [result] = await db.query('UPDATE password_resets SET used_at = NOW() WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()', [key]);
+  if (!result.affectedRows) return null;
+  const [rows] = await db.query('SELECT user_id FROM password_resets WHERE token_hash = ?', [key]);
+  return rows[0] ? findUserById(rows[0].user_id) : null;
+}
+
+export async function updatePassword(userId, passwordHash) { const db = getPool(); if (db) await db.query('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, userId]); else { const user = memoryUsers.find((item) => String(item.id) === String(userId)); if (user) user.password_hash = passwordHash; } }

@@ -1,1 +1,1 @@
-{"routes":[{"path":"/","title":"Vyntrix Scripts"},{"path":"/admin","title":"Vyntrix Owner Dashboard"}]}
+{"routes":[{"path":"/","title":"Vyntrix Scripts"},{"path":"/login","title":"Vyntrix Access"},{"path":"/admin","title":"Vyntrix Owner Dashboard"}]}

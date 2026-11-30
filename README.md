@@ -13,14 +13,13 @@ The app runs on port 3000.
 
 ## Add a video or change a script link
 
-The easiest way to manage links is the protected owner dashboard at `/admin`. Open that page, choose **Sign in as owner**, complete Manus login with the allowlisted owner account, search for a video, paste its destination URL, and press **Save link**. There is no public signup: guests can browse the channel, but only the owner account can change links.
+The protected owner dashboard at `/admin` controls links, members, sync, cached statistics, and settings. Members can create accounts at `/login`; guests can still browse, and only the owner account can change catalog data.
 
 Open `src/config.js` and edit the `videos` array. Each item needs:
 
 - `id`: the YouTube video ID from the URL after `v=`.
 - `title`: the card title.
 - `game`: the Roblox experience name.
-- `category`: one of the existing filter labels, or a new label.
 - `views`: a number used by the Popular sort.
 - `publishedAt`: an ISO date used by the Newest sort.
 - `publishedLabel`: the friendly label shown on the card.
@@ -43,8 +42,8 @@ Example:
 }
 ```
 
-The catalog now includes the full public channel archive imported from the Videos tab. The app also tries to sync new uploads from the configured public YouTube RSS feed on load, while preserving the full local archive and its links. If a static host blocks cross-origin XML, the imported catalog still works normally. The thumbnail is generated automatically from `https://i.ytimg.com/vi/{id}/maxresdefault.jpg`, and the player is loaded only after the user clicks play. Update `siteConfig` in the same file to change the channel links, tagline, stats, or social destinations.
+The catalog includes the full public channel archive imported from the Videos tab. The server-backed upgrade can sync uploads, descriptions, durations, and cached view counts through the YouTube Data API. See [YOUTUBE_SYNC.md](YOUTUBE_SYNC.md) for API-key setup, scheduled heartbeat behavior, parser keywords, manual overrides, member access, and reset-link behavior. The thumbnail is generated automatically from `https://i.ytimg.com/vi/{id}/maxresdefault.jpg`, and the player is loaded only after the user clicks play. Update `siteConfig` in the same file to change the channel links, tagline, stats, or social destinations.
 
 ## Deploy
 
-This version uses the included `Dockerfile` because owner login and saved link edits need a server and database. Local production assets are still built with `pnpm build`; the managed deployment runs `node server/index.js`, exposes `/api/health`, serves the public frontend, and protects `/admin` with Manus OAuth plus the owner allowlist. Guests do not need an account and there is no public signup.
+This version uses the included `Dockerfile` because member login, owner controls, YouTube sync, and saved link edits need a server and database. Local production assets are still built with `pnpm build`; the managed deployment runs `node server/index.js`, exposes `/api/health`, serves the public frontend, and protects owner mutations with Manus OAuth plus the owner allowlist. Guests do not need an account.
