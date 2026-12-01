@@ -95,7 +95,7 @@ async function loadChannelFeed() {
           publishedAt,
           publishedLabel: existing?.publishedLabel || relativeDate(publishedAt),
           duration: existing?.duration || 'watch',
-          scriptUrl: existing?.scriptUrl || siteConfig.defaultScriptUrl
+          scriptUrl: existing?.scriptUrl || ''
         };
       }).filter((video) => video.id && video.title);
       const feedById = new Map(feedVideos.map((video) => [video.id, video]));

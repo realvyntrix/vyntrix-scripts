@@ -3,7 +3,7 @@ import { videos as seedVideos } from '../src/config.js';
 import { hashToken, normalizeEmail, normalizeUsername, ownerEmail, ownerUsername } from './auth.js';
 
 let pool;
-let memoryVideos = seedVideos.map((video) => ({ ...video, description: '', autoSyncEnabled: true, scriptSource: video.scriptUrl ? 'manual' : 'none', durationSeconds: 0, missingScript: !video.scriptUrl }));
+let memoryVideos = seedVideos.map((video) => ({ ...video, scriptUrl: '', description: '', autoSyncEnabled: true, scriptSource: 'none', durationSeconds: 0, missingScript: true }));
 const memoryUsers = [];
 const memorySessions = new Map();
 const memoryResets = new Map();
@@ -59,8 +59,9 @@ export async function initializeDatabase() {
   if (!ownerRows.length) await db.query('INSERT INTO users (username, email, name, role, active) VALUES (?, ?, ?, \'owner\', TRUE)', [ownerUsername(), ownerEmail(), 'Vyntrix Owner']);
   else await db.query('UPDATE users SET username = ? WHERE email = ? AND (username IS NULL OR username = \'\')', [ownerUsername(), ownerEmail()]);
   await db.query("INSERT INTO app_settings (setting_key, setting_value) VALUES ('gate_scripts', '0'), ('script_keyword_pattern', 'SCRIPT HERE,GET SCRIPT,SCRIPT'), ('last_sync_summary', '{}') ON DUPLICATE KEY UPDATE setting_key = VALUES(setting_key)");
+  await db.query("UPDATE videos SET script_url = '', auto_sync_enabled = TRUE, script_source = 'none' WHERE script_url LIKE 'https://py.md/%' AND script_source = 'manual'");
   for (const video of seedVideos) {
-    await db.query(`INSERT INTO videos (id, title, game, views, published_at, published_label, duration, duration_seconds, description, script_url, sort_order, youtube_url, auto_sync_enabled, script_source) VALUES (?, ?, ?, ?, ?, ?, ?, 0, '', ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE title = VALUES(title), game = VALUES(game), views = GREATEST(views, VALUES(views)), published_at = VALUES(published_at), published_label = VALUES(published_label), duration = VALUES(duration), sort_order = VALUES(sort_order), youtube_url = VALUES(youtube_url)`, [video.id, video.title, video.game, video.views || 0, video.publishedAt ? new Date(video.publishedAt) : null, video.publishedLabel || 'channel archive', video.duration || 'watch', video.scriptUrl || '', video.sortOrder || 0, `https://www.youtube.com/watch?v=${video.id}`, !video.scriptUrl, video.scriptUrl ? 'manual' : 'none']);
+    await db.query(`INSERT INTO videos (id, title, game, views, published_at, published_label, duration, duration_seconds, description, script_url, sort_order, youtube_url, auto_sync_enabled, script_source) VALUES (?, ?, ?, ?, ?, ?, ?, 0, '', '', ?, ?, TRUE, 'none') ON DUPLICATE KEY UPDATE title = VALUES(title), game = VALUES(game), views = GREATEST(views, VALUES(views)), published_at = VALUES(published_at), published_label = VALUES(published_label), duration = VALUES(duration), sort_order = VALUES(sort_order), youtube_url = VALUES(youtube_url)`, [video.id, video.title, video.game, video.views || 0, video.publishedAt ? new Date(video.publishedAt) : null, video.publishedLabel || 'channel archive', video.duration || 'watch', video.sortOrder || 0, `https://www.youtube.com/watch?v=${video.id}`]);
   }
 }
 

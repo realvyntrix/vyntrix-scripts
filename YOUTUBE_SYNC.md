@@ -12,7 +12,7 @@ The Vyntrix channel ID is already configured as `UCuDHYwdE3levgpqUIFL-E5Q`. The 
 
 Use **Sync latest uploads + descriptions** in the owner dashboard to process the complete current archive, discover newest uploads, and refresh every description. The sync reads each description, refreshes metadata, caches view counts, and updates the Get Script destination when a matching link is found. It is safe to run again: the operation is idempotent and preserves manual overrides.
 
-The description parser is case-insensitive. The default keyword list is `SCRIPT HERE,GET SCRIPT,SCRIPT`. It accepts flexible spaces, colons, equals signs, dashes, brackets, and emoji around a URL. For example, all of these are supported:
+The description parser is case-insensitive. The default keyword list is `SCRIPT HERE,GET SCRIPT,SCRIPT`. It accepts flexible spaces, colons, equals signs, dashes, brackets, and emoji around a URL. When a description has no matching keyword label, sync falls back to the first valid unlocker URL in that description. The legacy `py.md` website, YouTube links, Discord links, and media/resource links are ignored so they cannot become the Get Script destination. For example, all of these are supported:
 
 ```text
 SCRIPT HERE: https://example.com/script

@@ -6,8 +6,8 @@ export const siteConfig = {
   channelId: 'UCuDHYwdE3levgpqUIFL-E5Q',
   feedUrl: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCuDHYwdE3levgpqUIFL-E5Q',
   discordUrl: 'https://discord.gg/vGSnmfDY4y',
-  websiteUrl: 'https://py.md/pYXyA',
-  defaultScriptUrl: 'https://py.md/pYXyA',
+  websiteUrl: 'https://www.youtube.com/@vyntrixscripts',
+  defaultScriptUrl: '',
   tagline: 'Roblox scripts that hit different.',
   eyebrow: 'The script showcase archive',
   intro: 'Working showcases, clean walkthroughs, and the exact links you need to jump straight into the action.',
@@ -30,7 +30,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "11 hours ago",
     "duration": "7:21",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 0
   },
   {
@@ -41,7 +41,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "1 day ago",
     "duration": "9:35",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 1
   },
   {
@@ -52,7 +52,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "11 days ago",
     "duration": "3:46",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 2
   },
   {
@@ -63,7 +63,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "2 weeks ago",
     "duration": "29:26",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 3
   },
   {
@@ -74,7 +74,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "3 weeks ago",
     "duration": "5:56",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 4
   },
   {
@@ -85,7 +85,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "4 weeks ago",
     "duration": "3:02",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 5
   },
   {
@@ -96,7 +96,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 6
   },
   {
@@ -107,7 +107,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 7
   },
   {
@@ -118,7 +118,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 8
   },
   {
@@ -129,7 +129,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 9
   },
   {
@@ -140,7 +140,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 10
   },
   {
@@ -151,7 +151,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 11
   },
   {
@@ -162,7 +162,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 12
   },
   {
@@ -173,7 +173,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 13
   },
   {
@@ -184,7 +184,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 14
   },
   {
@@ -195,7 +195,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 15
   },
   {
@@ -206,7 +206,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 16
   },
   {
@@ -217,7 +217,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 17
   },
   {
@@ -228,7 +228,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 18
   },
   {
@@ -239,7 +239,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 19
   },
   {
@@ -250,7 +250,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 20
   },
   {
@@ -261,7 +261,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 21
   },
   {
@@ -272,7 +272,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 22
   },
   {
@@ -283,7 +283,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 23
   },
   {
@@ -294,7 +294,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 24
   },
   {
@@ -305,7 +305,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 25
   },
   {
@@ -316,7 +316,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 26
   },
   {
@@ -327,7 +327,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 27
   },
   {
@@ -338,7 +338,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 28
   },
   {
@@ -349,7 +349,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 29
   },
   {
@@ -360,7 +360,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 30
   },
   {
@@ -371,7 +371,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 31
   },
   {
@@ -382,7 +382,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 32
   },
   {
@@ -393,7 +393,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 33
   },
   {
@@ -404,7 +404,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 34
   },
   {
@@ -415,7 +415,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 35
   },
   {
@@ -426,7 +426,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 36
   },
   {
@@ -437,7 +437,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 37
   },
   {
@@ -448,7 +448,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 38
   },
   {
@@ -459,7 +459,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 39
   },
   {
@@ -470,7 +470,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 40
   },
   {
@@ -481,7 +481,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 41
   },
   {
@@ -492,7 +492,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 42
   },
   {
@@ -503,7 +503,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 43
   },
   {
@@ -514,7 +514,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 44
   },
   {
@@ -525,7 +525,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 45
   },
   {
@@ -536,7 +536,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 46
   },
   {
@@ -547,7 +547,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 47
   },
   {
@@ -558,7 +558,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 48
   },
   {
@@ -569,7 +569,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 49
   },
   {
@@ -580,7 +580,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 50
   },
   {
@@ -591,7 +591,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 51
   },
   {
@@ -602,7 +602,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 52
   },
   {
@@ -613,7 +613,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 53
   },
   {
@@ -624,7 +624,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 54
   },
   {
@@ -635,7 +635,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 55
   },
   {
@@ -646,7 +646,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 56
   },
   {
@@ -657,7 +657,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 57
   },
   {
@@ -668,7 +668,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 58
   },
   {
@@ -679,7 +679,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 59
   },
   {
@@ -690,7 +690,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 60
   },
   {
@@ -701,7 +701,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 61
   },
   {
@@ -712,7 +712,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 62
   },
   {
@@ -723,7 +723,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 63
   },
   {
@@ -734,7 +734,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 64
   },
   {
@@ -745,7 +745,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 65
   },
   {
@@ -756,7 +756,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 66
   },
   {
@@ -767,7 +767,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 67
   },
   {
@@ -778,7 +778,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 68
   },
   {
@@ -789,7 +789,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 69
   },
   {
@@ -800,7 +800,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 70
   },
   {
@@ -811,7 +811,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 71
   },
   {
@@ -822,7 +822,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 72
   },
   {
@@ -833,7 +833,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 73
   },
   {
@@ -844,7 +844,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 74
   },
   {
@@ -855,7 +855,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 75
   },
   {
@@ -866,7 +866,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 76
   },
   {
@@ -877,7 +877,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 77
   },
   {
@@ -888,7 +888,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 78
   },
   {
@@ -899,7 +899,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 79
   },
   {
@@ -910,7 +910,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 80
   },
   {
@@ -921,7 +921,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 81
   },
   {
@@ -932,7 +932,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 82
   },
   {
@@ -943,7 +943,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 83
   },
   {
@@ -954,7 +954,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 84
   },
   {
@@ -965,7 +965,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 85
   },
   {
@@ -976,7 +976,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 86
   },
   {
@@ -987,7 +987,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 87
   },
   {
@@ -998,7 +998,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 88
   },
   {
@@ -1009,7 +1009,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 89
   },
   {
@@ -1020,7 +1020,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 90
   },
   {
@@ -1031,7 +1031,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 91
   },
   {
@@ -1042,7 +1042,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 92
   },
   {
@@ -1053,7 +1053,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 93
   },
   {
@@ -1064,7 +1064,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 94
   },
   {
@@ -1075,7 +1075,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 95
   },
   {
@@ -1086,7 +1086,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 96
   },
   {
@@ -1097,7 +1097,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 97
   },
   {
@@ -1108,7 +1108,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 98
   },
   {
@@ -1119,7 +1119,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 99
   },
   {
@@ -1130,7 +1130,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 100
   },
   {
@@ -1141,7 +1141,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 101
   },
   {
@@ -1152,7 +1152,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 102
   },
   {
@@ -1163,7 +1163,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 103
   },
   {
@@ -1174,7 +1174,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 104
   },
   {
@@ -1185,7 +1185,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 105
   },
   {
@@ -1196,7 +1196,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 106
   },
   {
@@ -1207,7 +1207,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 107
   },
   {
@@ -1218,7 +1218,7 @@ export const videos = [
     "publishedAt": "2026-01-01T00:00:00Z",
     "publishedLabel": "channel archive",
     "duration": "watch",
-    "scriptUrl": "https://py.md/pYXyA",
+    "scriptUrl": "",
     "sortOrder": 108
   }
 ];

@@ -24,7 +24,7 @@ Open `src/config.js` and edit the `videos` array. Each item needs:
 - `publishedAt`: an ISO date used by the Newest sort.
 - `publishedLabel`: the friendly label shown on the card.
 - `duration`: the YouTube duration label.
-- `scriptUrl`: the destination opened by the glowing **Get Script** button.
+- `scriptUrl`: optional seed data only; the live destination is synced from the video's YouTube description, or set as a manual owner override in `/admin`.
 
 Example:
 

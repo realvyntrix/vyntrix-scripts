@@ -46,17 +46,34 @@ function escapeRegExp(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function descriptionUrls(text) {
+  return [...String(text || '').matchAll(/https?:\/\/[^\s)\]}>,'"]+/gi)]
+    .map((match) => match[0].replace(/[.,!?]+$/g, ''))
+    .filter((url) => {
+      try {
+        const hostname = new URL(url).hostname.toLowerCase();
+        return !hostname.includes('py.md') && !/^(?:www\.)?(?:youtube\.com|youtu\.be|discord\.gg|mediafire\.com|audiolibra)/i.test(hostname) && !hostname.includes('vyntrixhub');
+      } catch {
+        return false;
+      }
+    });
+}
+
 export function extractScriptLink(description, keywordPattern = 'SCRIPT HERE,GET SCRIPT,SCRIPT') {
   const text = String(description || '');
   const keywords = String(keywordPattern || 'SCRIPT HERE,GET SCRIPT,SCRIPT').split(/[\n,|]+/).map((item) => item.trim()).filter(Boolean);
+  const candidates = descriptionUrls(text);
   for (const keyword of keywords) {
     const normalized = keyword.replace(/[：:：\-]+$/u, '').trim();
     const phrase = escapeRegExp(normalized).replace(/\s+/g, '\\s*');
-    const expression = new RegExp(`${phrase}[^\\S\\r\\n]*(?:[:：=\\-]|=>)?[^\\S\\r\\n]*(?:[([{<])?[^\\S\\r\\n]*(https?:\\/\\/[^\\s)\\]}>,'\"]+)`, 'iu');
-    const match = text.match(expression);
-    if (match?.[1]) return match[1].replace(/[.,!?]+$/g, '');
+    const match = text.match(new RegExp(phrase, 'iu'));
+    if (match?.index !== undefined) {
+      const afterKeyword = match.index + match[0].length;
+      const candidate = candidates.find((url) => text.indexOf(url, afterKeyword) >= afterKeyword);
+      if (candidate) return candidate;
+    }
   }
-  return '';
+  return candidates[0] || '';
 }
 
 async function uploadVideoIds() {
