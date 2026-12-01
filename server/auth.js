@@ -8,6 +8,10 @@ export function normalizeEmail(value) {
   return String(value || '').trim().toLowerCase();
 }
 
+export function normalizeUsername(value) {
+  return String(value || '').trim().toLowerCase();
+}
+
 export function validatePassword(password) {
   const value = String(password || '');
   if (value.length < 8 || value.length > 200) return 'Password must be between 8 and 200 characters.';
@@ -49,4 +53,8 @@ export function safeName(value, fallback = 'Member') {
 
 export function ownerEmail() {
   return normalizeEmail(process.env.VYNTRIX_OWNER_EMAIL || 'goofyahhbruh@gmail.com');
+}
+
+export function ownerUsername() {
+  return normalizeUsername(process.env.VYNTRIX_OWNER_USERNAME || 'vyntrix');
 }

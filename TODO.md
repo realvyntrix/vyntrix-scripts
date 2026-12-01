@@ -2,7 +2,7 @@
 
 - [x] Preserve the existing public Vyntrix neon/glass UI, hero, video cards, search/sort behavior, responsive layouts, and social footer while extending the app.
 
-- [ ] Add a modern `/login` experience matching the existing vibrant glass/neon style with member sign in, member signup, forgot-password flow, and a dedicated allowlisted owner email/password setup and sign-in path; do not use Manus owner OAuth. Support two roles: the allowlisted owner has full control; members can log in and browse. Use hashed passwords, protected routes, secure sessions, and no public owner self-promotion.
+- [x] Add a modern `/login` experience matching the existing vibrant glass/neon style with one shared sign-in form accepting the owner username `Vyntrix` or a member email, member signup, and forgot-password flow; do not use Manus owner OAuth. Support two roles: the allowlisted owner has full control; members can log in and browse. Use hashed passwords, protected routes, secure sessions, and no public owner self-promotion.
 
 - [ ] Extend the owner dashboard with sync controls, member management, settings, and per-video script-link controls. Guests and members must not be able to edit catalog data.
 
@@ -14,7 +14,7 @@
 
 - [ ] Read each video's YouTube description and extract HTTP(S) script URLs from flexible case-insensitive lines such as `SCRIPT HERE:`, `SCRIPT:`, and `GET SCRIPT:`. Make the keyword pattern configurable.
 
-- [ ] Add an owner-only Sync all videos action that processes the existing archive and new uploads. Add a per-video Auto-sync from description toggle defaulting ON; manual overrides must never be overwritten. Show missing-link warnings in the dashboard.
+- [x] Add an owner-only Sync latest uploads + descriptions action that processes the existing archive and new uploads. Add a per-video Auto-sync from description toggle defaulting ON; manual overrides must never be overwritten. Show missing-link warnings in the dashboard.
 
 - [ ] Re-check descriptions during scheduled syncs and update auto-synced links when the YouTube description changes, without changing manual overrides. Re-check descriptions automatically every seven minutes and expose server-side Get Script click analytics to the owner.
 

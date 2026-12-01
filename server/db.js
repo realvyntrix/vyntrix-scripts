@@ -1,6 +1,6 @@
 import mysql from 'mysql2/promise';
 import { videos as seedVideos } from '../src/config.js';
-import { hashToken, normalizeEmail, ownerEmail } from './auth.js';
+import { hashToken, normalizeEmail, normalizeUsername, ownerEmail, ownerUsername } from './auth.js';
 
 let pool;
 let memoryVideos = seedVideos.map((video) => ({ ...video, description: '', autoSyncEnabled: true, scriptSource: video.scriptUrl ? 'manual' : 'none', durationSeconds: 0, missingScript: !video.scriptUrl }));
@@ -38,7 +38,7 @@ const videoSelect = 'id, title, game, views, published_at, published_label, dura
 export async function initializeDatabase() {
   const db = getPool();
   if (!db) {
-    if (!memoryUsers.some((user) => user.email === ownerEmail())) memoryUsers.push({ id: 'owner', email: ownerEmail(), name: 'Vyntrix Owner', role: 'owner', password_hash: null, active: true });
+    if (!memoryUsers.some((user) => user.email === ownerEmail())) memoryUsers.push({ id: 'owner', username: ownerUsername(), email: ownerEmail(), name: 'Vyntrix Owner', role: 'owner', password_hash: null, active: true });
     return;
   }
   await db.query(`CREATE TABLE IF NOT EXISTS videos (id VARCHAR(32) PRIMARY KEY, title TEXT NOT NULL, game VARCHAR(255) NOT NULL, views BIGINT NOT NULL DEFAULT 0, published_at DATETIME NULL, published_label VARCHAR(80) NOT NULL, duration VARCHAR(20) NOT NULL, script_url TEXT NOT NULL, sort_order INT NOT NULL DEFAULT 0, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)`);
@@ -49,15 +49,18 @@ export async function initializeDatabase() {
   await addColumn(db, 'ALTER TABLE videos ADD COLUMN youtube_url VARCHAR(255) NOT NULL DEFAULT \'\'');
   await addColumn(db, 'ALTER TABLE videos ADD COLUMN last_synced_at DATETIME NULL');
   await db.query(`CREATE TABLE IF NOT EXISTS users (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(255) NOT NULL UNIQUE, name VARCHAR(80) NOT NULL, password_hash TEXT NULL, role ENUM('owner','member') NOT NULL DEFAULT 'member', active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)`);
+  await addColumn(db, 'ALTER TABLE users ADD COLUMN username VARCHAR(80) NULL');
+  try { await db.query('CREATE UNIQUE INDEX users_username_unique ON users (username)'); } catch (error) { if (!/duplicate|already exists/i.test(error.message)) throw error; }
   await db.query(`CREATE TABLE IF NOT EXISTS sessions (token_hash CHAR(64) PRIMARY KEY, user_id BIGINT UNSIGNED NOT NULL, expires_at DATETIME NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX sessions_user_idx (user_id), INDEX sessions_expiry_idx (expires_at))`);
   await db.query(`CREATE TABLE IF NOT EXISTS password_resets (token_hash CHAR(64) PRIMARY KEY, user_id BIGINT UNSIGNED NOT NULL, expires_at DATETIME NOT NULL, used_at DATETIME NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX resets_user_idx (user_id))`);
   await db.query(`CREATE TABLE IF NOT EXISTS script_clicks (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, video_id VARCHAR(32) NOT NULL, user_id BIGINT UNSIGNED NULL, visitor_key CHAR(64) NOT NULL, clicked_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX clicks_video_idx (video_id), INDEX clicks_user_idx (user_id), INDEX clicks_time_idx (clicked_at))`);
   await db.query(`CREATE TABLE IF NOT EXISTS app_settings (setting_key VARCHAR(80) PRIMARY KEY, setting_value TEXT NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)`);
   const [ownerRows] = await db.query('SELECT id FROM users WHERE email = ?', [ownerEmail()]);
-  if (!ownerRows.length) await db.query('INSERT INTO users (email, name, role, active) VALUES (?, ?, \'owner\', TRUE)', [ownerEmail(), 'Vyntrix Owner']);
+  if (!ownerRows.length) await db.query('INSERT INTO users (username, email, name, role, active) VALUES (?, ?, ?, \'owner\', TRUE)', [ownerUsername(), ownerEmail(), 'Vyntrix Owner']);
+  else await db.query('UPDATE users SET username = ? WHERE email = ? AND (username IS NULL OR username = \'\')', [ownerUsername(), ownerEmail()]);
   await db.query("INSERT INTO app_settings (setting_key, setting_value) VALUES ('gate_scripts', '0'), ('script_keyword_pattern', 'SCRIPT HERE,GET SCRIPT,SCRIPT'), ('last_sync_summary', '{}') ON DUPLICATE KEY UPDATE setting_key = VALUES(setting_key)");
   for (const video of seedVideos) {
-    await db.query(`INSERT INTO videos (id, title, game, views, published_at, published_label, duration, duration_seconds, description, script_url, sort_order, youtube_url, auto_sync_enabled, script_source) VALUES (?, ?, ?, ?, ?, ?, ?, 0, '', ?, ?, ?, TRUE, 'seed') ON DUPLICATE KEY UPDATE title = VALUES(title), game = VALUES(game), views = GREATEST(views, VALUES(views)), published_at = VALUES(published_at), published_label = VALUES(published_label), duration = VALUES(duration), sort_order = VALUES(sort_order), youtube_url = VALUES(youtube_url)`, [video.id, video.title, video.game, video.views || 0, video.publishedAt ? new Date(video.publishedAt) : null, video.publishedLabel || 'channel archive', video.duration || 'watch', video.scriptUrl || '', video.sortOrder || 0, `https://www.youtube.com/watch?v=${video.id}`]);
+    await db.query(`INSERT INTO videos (id, title, game, views, published_at, published_label, duration, duration_seconds, description, script_url, sort_order, youtube_url, auto_sync_enabled, script_source) VALUES (?, ?, ?, ?, ?, ?, ?, 0, '', ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE title = VALUES(title), game = VALUES(game), views = GREATEST(views, VALUES(views)), published_at = VALUES(published_at), published_label = VALUES(published_label), duration = VALUES(duration), sort_order = VALUES(sort_order), youtube_url = VALUES(youtube_url)`, [video.id, video.title, video.game, video.views || 0, video.publishedAt ? new Date(video.publishedAt) : null, video.publishedLabel || 'channel archive', video.duration || 'watch', video.scriptUrl || '', video.sortOrder || 0, `https://www.youtube.com/watch?v=${video.id}`, !video.scriptUrl, video.scriptUrl ? 'manual' : 'none']);
   }
 }
 
@@ -142,17 +145,25 @@ export async function updateSyncRun(summary) {
 export async function findUserByEmail(email) {
   const normalized = normalizeEmail(email); const db = getPool();
   if (!db) return memoryUsers.find((user) => user.email === normalized) || null;
-  const [rows] = await db.query('SELECT id, email, name, password_hash, role, active, created_at FROM users WHERE email = ?', [normalized]); return rows[0] || null;
+  const [rows] = await db.query('SELECT id, username, email, name, password_hash, role, active, created_at FROM users WHERE email = ?', [normalized]); return rows[0] || null;
+}
+
+export async function findUserByIdentifier(identifier) {
+  const value = String(identifier || '').trim();
+  const db = getPool();
+  if (!db) return memoryUsers.find((user) => user.email === normalizeEmail(value) || user.username === normalizeUsername(value)) || null;
+  const [rows] = await db.query('SELECT id, username, email, name, password_hash, role, active, created_at FROM users WHERE email = ? OR username = ?', [normalizeEmail(value), normalizeUsername(value)]);
+  return rows[0] || null;
 }
 
 export async function findUserById(id) {
   const db = getPool(); if (!db) return memoryUsers.find((user) => String(user.id) === String(id)) || null;
-  const [rows] = await db.query('SELECT id, email, name, password_hash, role, active, created_at FROM users WHERE id = ?', [id]); return rows[0] || null;
+  const [rows] = await db.query('SELECT id, username, email, name, password_hash, role, active, created_at FROM users WHERE id = ?', [id]); return rows[0] || null;
 }
 
 export async function createMember({ email, name, passwordHash }) {
   const normalized = normalizeEmail(email); const db = getPool();
-  if (!db) { if (memoryUsers.some((user) => user.email === normalized)) throw Object.assign(new Error('An account with that email already exists.'), { statusCode: 409 }); const user = { id: String(Date.now()), email: normalized, name, password_hash: passwordHash, role: 'member', active: true }; memoryUsers.push(user); return user; }
+  if (!db) { if (memoryUsers.some((user) => user.email === normalized)) throw Object.assign(new Error('An account with that email already exists.'), { statusCode: 409 }); const user = { id: String(Date.now()), username: null, email: normalized, name, password_hash: passwordHash, role: 'member', active: true }; memoryUsers.push(user); return user; }
   try { const [result] = await db.query('INSERT INTO users (email, name, password_hash, role, active) VALUES (?, ?, ?, \'member\', TRUE)', [normalized, name, passwordHash]); return findUserById(result.insertId); } catch (error) { if (error.code === 'ER_DUP_ENTRY') throw Object.assign(new Error('An account with that email already exists.'), { statusCode: 409 }); throw error; }
 }
 
@@ -174,7 +185,7 @@ export async function createSession(userId, token, expiresAt) {
 export async function findSession(token) {
   const db = getPool();
   if (!db) { const session = memorySessions.get(hashToken(token)); if (!session || session.expiresAt <= Date.now()) { memorySessions.delete(hashToken(token)); return null; } const user = memoryUsers.find((item) => String(item.id) === String(session.userId) && item.active); return user || null; }
-  const [rows] = await db.query('SELECT s.user_id, u.id, u.email, u.name, u.role, u.active FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > NOW() AND u.active = TRUE', [hashToken(token)]); return rows[0] || null;
+  const [rows] = await db.query('SELECT s.user_id, u.id, u.username, u.email, u.name, u.role, u.active FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > NOW() AND u.active = TRUE', [hashToken(token)]); return rows[0] || null;
 }
 
 export async function deleteSession(token) { const db = getPool(); if (db) await db.query('DELETE FROM sessions WHERE token_hash = ?', [hashToken(token)]); else memorySessions.delete(hashToken(token)); }

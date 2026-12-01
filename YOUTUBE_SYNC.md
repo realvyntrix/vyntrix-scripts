@@ -1,6 +1,6 @@
 # YouTube sync and member access guide
 
-The existing Vyntrix public UI remains unchanged. The new `/login` page handles member accounts, while `/admin` is still owner-only. Members can browse the library, and the owner can optionally turn on **Gate Get Script links** in `/admin` → **Settings**.
+The existing Vyntrix public UI remains unchanged. The shared `/login` page handles both member and owner sign-in, while `/admin` is still owner-only. Members can browse the library, and the owner can optionally turn on **Gate Get Script links** in `/admin` → **Settings**.
 
 ## 1. Configure the YouTube Data API key
 
@@ -10,7 +10,7 @@ The Vyntrix channel ID is already configured as `UCuDHYwdE3levgpqUIFL-E5Q`. The 
 
 ## 2. Sync behavior
 
-Use **Sync all videos** in the owner dashboard to process the current archive and discover new uploads. The sync reads each description, refreshes metadata, caches view counts, and updates the Get Script destination when a matching link is found. It is safe to run again: the operation is idempotent and preserves manual overrides.
+Use **Sync latest uploads + descriptions** in the owner dashboard to process the complete current archive, discover newest uploads, and refresh every description. The sync reads each description, refreshes metadata, caches view counts, and updates the Get Script destination when a matching link is found. It is safe to run again: the operation is idempotent and preserves manual overrides.
 
 The description parser is case-insensitive. The default keyword list is `SCRIPT HERE,GET SCRIPT,SCRIPT`. It accepts flexible spaces, colons, equals signs, dashes, brackets, and emoji around a URL. For example, all of these are supported:
 
@@ -42,7 +42,7 @@ View counts are cached in MySQL, so every card does not make a YouTube API reque
 
 ## 5. Members and password reset
 
-Members create accounts at `/login`; passwords are hashed with Node's built-in `crypto.scrypt`. Sessions use HTTP-only, cross-site Preview-compatible cookies. The owner creates the allowlisted owner account once from the Owner setup option at `/login`, then signs in with the owner email and hashed password. This is separate from member signup and remains the only account allowed into `/admin`.
+Members create accounts at `/login`; passwords are hashed with Node's built-in `crypto.scrypt`. Sessions use HTTP-only, cross-site Preview-compatible cookies. The owner signs in through the same form using the username `Vyntrix` and the owner password. The owner record remains strictly role-protected and is the only account allowed into `/admin`.
 
 Forgot-password requests create short-lived, hashed reset tokens and return a generic response so account existence is not disclosed. Because no mail provider is configured in this project, the owner dashboard's **Members** → **Reset link** action generates a reset link that can be delivered privately to that member. Reset tokens are never written to server logs. If direct email delivery is needed later, connect that owner action to the preferred mail service without exposing tokens in logs.
 

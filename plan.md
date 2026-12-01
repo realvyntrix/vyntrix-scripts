@@ -26,7 +26,7 @@ Extend the existing Vyntrix Scripts website without changing the current public 
 - Keep Express and the managed MySQL database.
 - Add additive schema migration logic for `users`, `sessions`, `password_resets`, `script_clicks`, `app_settings`, and new video metadata columns.
 - Use Node `crypto.scrypt` for password hashing, random token hashes for sessions/reset links, constant-time comparisons, and secure HTTP-only cookies.
-- Use the allowlisted owner email for a one-time owner password setup, then authenticate the owner through the same hashed-password session system as members. Do not expose Manus owner OAuth.
+- Keep an allowlisted owner record with username `Vyntrix`, initialize its password as a secure scrypt hash, and authenticate the owner through the same hashed-password session system as members. Do not expose Manus owner OAuth.
 - Add role middleware for owner/member routes, generic forgot-password request handling, and reset-token redemption. Email delivery is optional/configurable; without an email provider, the app records a reset request and exposes an owner-safe setup path in the guide instead of leaking whether an address exists.
 - Add YouTube Data API client using server-side `YOUTUBE_DATA_API_KEY`, channel ID from the existing config, and a configurable keyword pattern.
 - Fetch uploads, snippets, content details, and statistics in batches; exclude videos with Shorts-like URLs where known and videos at or below the short-duration threshold. Preserve manual overrides and `auto_sync_enabled = 0` rows.
@@ -39,7 +39,7 @@ Extend the existing Vyntrix Scripts website without changing the current public 
 ### Frontend
 
 - Preserve all existing public components and styles.
-- Add a matching `/login` route with member sign in, member signup, forgot-password, and allowlisted owner setup/sign-in entry points.
+- Add a matching `/login` route with one shared username-or-email sign-in form, member signup, and forgot-password flow.
 - Add session-aware public header states and optional script-link gating based on settings.
 - Extend `/admin` with tabs/panels for overview, analytics, video sync, per-video script mode, members, and settings while retaining the existing owner dashboard styling.
 - Add sync status, last-run information, missing-link warnings, a keyword-pattern input, gate toggle, manual stats refresh, and per-video auto/manual controls.
