@@ -152,11 +152,22 @@ function VideoCard({ video, index, session, gateScripts }) {
 function App() {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('newest');
-  const [sortOpen, setSortOpen] = useState(false);
   const [catalogVideos, setCatalogVideos] = useState(videos);
   const [syncState, setSyncState] = useState('fallback');
   const [session, setSession] = useState(null);
   const [gateScripts, setGateScripts] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setTheme] = useState(() => localStorage.getItem('vyntrix-theme') || 'dark');
+  const [accent, setAccent] = useState(() => localStorage.getItem('vyntrix-accent') || '#16dcf5');
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshStatus, setRefreshStatus] = useState('');
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.setProperty('--user-accent', accent);
+    localStorage.setItem('vyntrix-theme', theme);
+    localStorage.setItem('vyntrix-accent', accent);
+  }, [theme, accent]);
 
   const particles = useMemo(() => Array.from({ length: 22 }, (_, index) => ({
     id: index,
@@ -195,12 +206,32 @@ function App() {
       const matchesSearch = !normalized || [video.title, video.game, video.category].join(' ').toLowerCase().includes(normalized);
       return matchesSearch;
     });
-    return result.sort((a, b) => sort === 'popular' ? b.views - a.views : (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999));
+    return result.sort((a, b) => sort === 'popular' ? (Number(b.views) || 0) - (Number(a.views) || 0) : (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999));
   }, [catalogVideos, query, sort]);
 
   useReveal(visibleVideos.length);
 
-  const scrollToLibrary = () => document.querySelector('#library')?.scrollIntoView({ behavior: 'smooth' });
+  const refreshViews = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    setRefreshStatus('');
+    try {
+      const endpoint = session?.role === 'owner' ? '/api/admin/refresh-stats' : '/api/videos/refresh-stats';
+      const response = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setRefreshStatus(result.retryAfterSeconds ? `Try again in ${result.retryAfterSeconds}s` : 'Refresh unavailable');
+        return;
+      }
+      const catalogResponse = await fetch('/api/videos');
+      const payload = await catalogResponse.json();
+      if (catalogResponse.ok && payload.videos?.length) { setCatalogVideos(payload.videos); setGateScripts(Boolean(payload.settings?.gateScripts)); setSyncState('database'); }
+      setRefreshStatus(`Updated ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`);
+    } catch { setRefreshStatus('Refresh unavailable'); }
+    finally { setRefreshing(false); }
+  };
+
+  const scrollToLibrary = () => { setMenuOpen(false); document.querySelector('#library')?.scrollIntoView({ behavior: 'smooth' }); };
 
   return (
     <div className="app-shell">
@@ -217,8 +248,9 @@ function App() {
           <a href="#library">Script library <span>↘</span></a>
           <a href="#about">About the channel</a>
         </nav>
-        <div className="header-actions"><a className="header-cta" href={session ? (session.role === 'owner' ? '/admin' : '#') : '/login'}><Icon name={session ? 'spark' : 'code'} size={16} /> {session ? (session.role === 'owner' ? 'Owner dashboard' : session.name || 'Member') : 'Sign in'} <Icon name="arrow" size={15} /></a><a className="header-cta subscribe-cta" href={siteConfig.channelUrl} target="_blank" rel="noreferrer"><Icon name="youtube" size={16} /> Subscribe <Icon name="arrow" size={15} /></a></div>
+        <div className="header-actions"><a className="header-cta subscribe-cta" href={siteConfig.channelUrl} target="_blank" rel="noreferrer"><Icon name="youtube" size={16} /> Subscribe <Icon name="arrow" size={15} /></a><button className={`menu-toggle ${menuOpen ? 'is-open' : ''}`} onClick={() => setMenuOpen((current) => !current)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen}><i /><i /><i /></button></div>
       </header>
+      {menuOpen && <><button className="drawer-backdrop" onClick={() => setMenuOpen(false)} aria-label="Close menu" /><aside className="side-drawer" aria-label="Site menu"><div className="drawer-head"><div><span className="section-kicker">// quick controls</span><h2>Vyntrix <em>menu.</em></h2></div><button className="drawer-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">×</button></div><button className="drawer-nav-item active" onClick={scrollToLibrary}><span><Icon name="grid" size={17} /> Scripts</span><small>Video showcases</small><Icon name="arrow" size={15} /></button><div className="drawer-section"><span className="drawer-label">Account</span>{session?.role === 'owner' ? <a className="drawer-nav-item" href="/admin"><span><Icon name="spark" size={17} /> Owner dashboard</span><Icon name="arrow" size={15} /></a> : <a className="drawer-nav-item" href="/login"><span><Icon name="code" size={17} /> Sign in / Sign up</span><Icon name="arrow" size={15} /></a>}</div><div className="drawer-section"><span className="drawer-label">Settings</span><div className="drawer-setting"><span><strong>Appearance</strong><small>Choose your interface mode</small></span><div className="theme-switch"><button className={theme === 'dark' ? 'selected' : ''} onClick={() => setTheme('dark')}>Dark</button><button className={theme === 'light' ? 'selected' : ''} onClick={() => setTheme('light')}>Light</button></div></div><label className="drawer-setting color-setting"><span><strong>UI color</strong><small>Pick your glow accent</small></span><input type="color" value={accent} onChange={(event) => setAccent(event.target.value)} aria-label="Choose UI accent color" /></label></div><button className="drawer-refresh" onClick={() => { setMenuOpen(false); refreshViews(); }} disabled={refreshing}><Icon name="clock" size={16} /> {refreshing ? 'Refreshing views…' : 'Refresh views'}</button></aside></>}
 
       <main id="top">
         <section className="hero-section">
@@ -262,16 +294,7 @@ function App() {
             <p>Search the archive, find your game, and grab the matching script. New uploads land here first.</p>
           </div>
 
-          <div className="library-toolbar reveal">
-            <label className="search-field"><Icon name="search" size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search scripts, games, features..." aria-label="Search videos" />{query && <button onClick={() => setQuery('')} aria-label="Clear search">×</button>}</label>
-            <div className="toolbar-right">
-              <span className="all-filter"><i /> All</span>
-              <div className="sort-wrap">
-                <button className="sort-button" onClick={() => setSortOpen(!sortOpen)} aria-expanded={sortOpen}><span><Icon name={sort === 'newest' ? 'clock' : 'flame'} size={15} /> {sort === 'newest' ? 'Newest' : 'Most popular'}</span><Icon name="chevron" size={15} /></button>
-                {sortOpen && <div className="sort-menu"><button className={sort === 'newest' ? 'selected' : ''} onClick={() => { setSort('newest'); setSortOpen(false); }}>Newest first {sort === 'newest' && <Icon name="check" size={14} />}</button><button className={sort === 'popular' ? 'selected' : ''} onClick={() => { setSort('popular'); setSortOpen(false); }}>Most popular {sort === 'popular' && <Icon name="check" size={14} />}</button></div>}
-              </div>
-            </div>
-          </div>
+          <div className="library-toolbar reveal"><label className="search-field"><Icon name="search" size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search scripts, games, features..." aria-label="Search videos" />{query && <button onClick={() => setQuery('')} aria-label="Clear search">×</button>}</label><div className="toolbar-right"><span className="all-filter"><i /> All</span><div className="sort-buttons"><button className={`sort-chip ${sort === 'newest' ? 'active' : ''}`} onClick={() => setSort('newest')}><Icon name="clock" size={14} /> Newest</button><button className={`sort-chip ${sort === 'popular' ? 'active popular' : ''}`} onClick={() => setSort('popular')}><Icon name="flame" size={14} /> Most Popular</button></div><button className="refresh-button" onClick={refreshViews} disabled={refreshing}><Icon name="clock" size={14} /> {refreshing ? 'Refreshing…' : 'Refresh views'}</button><span className="refresh-status" aria-live="polite">{refreshStatus}</span></div></div>
 
           <div className="results-row reveal"><span><b>{visibleVideos.length}</b> {visibleVideos.length === 1 ? 'showcase' : 'showcases'} found</span><span className="catalog-status"><i /> {syncState === 'database' ? `saved catalog · ${siteConfig.handle}` : syncState === 'live' ? `live feed · ${siteConfig.handle}` : `editable catalog · ${siteConfig.handle}`}</span></div>
           <div className="video-grid">

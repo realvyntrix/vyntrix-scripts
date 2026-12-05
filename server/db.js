@@ -125,6 +125,13 @@ export async function getSetting(key) {
   const [rows] = await db.query('SELECT setting_value FROM app_settings WHERE setting_key = ?', [key]); return rows[0]?.setting_value || '';
 }
 
+export async function setSetting(key, value) {
+  const db = getPool();
+  if (!db) { memorySettings[key] = String(value); return String(value); }
+  await db.query('INSERT INTO app_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [key, String(value)]);
+  return String(value);
+}
+
 export async function getSettings() {
   const db = getPool(); if (!db) return { gateScripts: memorySettings.gate_scripts === '1', keywordPattern: memorySettings.script_keyword_pattern, lastSyncSummary: JSON.parse(memorySettings.last_sync_summary || '{}') };
   const [rows] = await db.query('SELECT setting_key, setting_value FROM app_settings'); const values = Object.fromEntries(rows.map((row) => [row.setting_key, row.setting_value]));

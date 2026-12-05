@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import { createServer as createViteServer } from 'vite';
-import { initializeDatabase, listVideos, updateVideoLink, setVideoSyncMode, getSettings, saveSettings, findUserByEmail, findUserByIdentifier, findUserById, createMember, listMembers, setMemberActive, createSession, findSession, deleteSession, createPasswordReset, consumePasswordReset, updatePassword, recordScriptClick, getClickAnalytics } from './db.js';
+import { initializeDatabase, listVideos, updateVideoLink, setVideoSyncMode, getSettings, getSetting, setSetting, saveSettings, findUserByEmail, findUserByIdentifier, findUserById, createMember, listMembers, setMemberActive, createSession, findSession, deleteSession, createPasswordReset, consumePasswordReset, updatePassword, recordScriptClick, getClickAnalytics } from './db.js';
 import { hashPassword, verifyPassword, randomToken, safeName, normalizeEmail, validatePassword, hashToken, ownerEmail } from './auth.js';
 import { syncYouTubeCatalog } from './youtube.js';
 
@@ -12,6 +12,7 @@ const rootDir = path.resolve(__dirname, '..');
 const isProduction = process.env.NODE_ENV === 'production';
 const port = Number(process.env.PORT || 3000);
 const app = express();
+const publicStatsRefreshSetting = 'public_stats_refresh_at';
 app.use(express.json({ limit: '128kb' }));
 
 function getOrigin(req) {
@@ -60,6 +61,7 @@ app.get('/api/admin/settings', requireOwner, async (_req, res, next) => { try { 
 app.put('/api/admin/settings', requireOwner, async (req, res, next) => { try { res.json(await saveSettings({ gateScripts: Boolean(req.body?.gateScripts), keywordPattern: req.body?.keywordPattern })); } catch (error) { next(error); } });
 app.post('/api/admin/sync', requireOwner, async (_req, res, next) => { try { res.json(await syncYouTubeCatalog()); } catch (error) { next(error); } });
 app.post('/api/admin/refresh-stats', requireOwner, async (_req, res, next) => { try { res.json(await syncYouTubeCatalog({ statsOnly: true })); } catch (error) { next(error); } });
+app.post('/api/videos/refresh-stats', async (_req, res, next) => { try { const now = Date.now(); const lastRefresh = Number(await getSetting(publicStatsRefreshSetting) || 0); const waitSeconds = Math.ceil((60000 - (now - lastRefresh)) / 1000); if (lastRefresh && waitSeconds > 0) return res.status(429).json({ error: 'refresh_cooldown', retryAfterSeconds: waitSeconds }); await setSetting(publicStatsRefreshSetting, now); try { res.json(await syncYouTubeCatalog({ statsOnly: true })); } catch (error) { await setSetting(publicStatsRefreshSetting, 0); throw error; } } catch (error) { next(error); } });
 app.put('/api/admin/videos/:id', requireOwner, async (req, res, next) => { try { res.json({ video: await setVideoSyncMode(req.params.id, req.body?.autoSyncEnabled, req.body?.scriptUrl) }); } catch (error) { next(error); } });
 app.put('/api/videos/:id', requireOwner, async (req, res, next) => { try { res.json({ video: await updateVideoLink(req.params.id, req.body?.scriptUrl) }); } catch (error) { next(error); } });
 app.get('/api/videos/:id/script-click', async (req, res, next) => { try { const user = await authUser(req); const settings = await getSettings(); if (settings.gateScripts && !user) return res.redirect(`/login?next=${encodeURIComponent(`/api/videos/${req.params.id}/script-click`)}`); const video = (await listVideos()).find((item) => item.id === req.params.id); if (!video?.scriptUrl) return res.status(404).send('Script link is not available.'); const cookies = readCookies(req); const visitorKey = cookies.vyntrix_visitor_id || randomToken(24); await recordScriptClick(video.id, { userId: user?.id || null, visitorKey }); if (!cookies.vyntrix_visitor_id) res.setHeader('Set-Cookie', serializeCookie('vyntrix_visitor_id', visitorKey, 60 * 60 * 24 * 365)); res.redirect(video.scriptUrl); } catch (error) { next(error); } });
