@@ -110,7 +110,7 @@ async function loadChannelFeed() {
 
 function VideoCard({ video, index, session, gateScripts }) {
   const [playing, setPlaying] = useState(false);
-  const [thumbnail, setThumbnail] = useState(`https://i.ytimg.com/vi/${video.id}/maxresdefault.jpg`);
+  const [thumbnail, setThumbnail] = useState(`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`);
   const scriptHref = video.scriptUrl ? `/api/videos/${encodeURIComponent(video.id)}/script-click` : '#';
 
   return (
