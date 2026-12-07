@@ -313,7 +313,7 @@ function App() {
       </main>
 
       <footer className="site-footer">
-        <div className="footer-top"><a className="brand" href="#top"><BrandMark /><span>VYNTRIX <b>SCRIPTS</b></span></a><p>Roblox scripting, unlocked.</p><div className="footer-links"><a href={siteConfig.channelUrl} target="_blank" rel="noreferrer"><Icon name="youtube" size={16} /> YouTube</a><a href={siteConfig.discordUrl} target="_blank" rel="noreferrer"><Icon name="discord" size={16} /> Discord</a><a href={siteConfig.websiteUrl} target="_blank" rel="noreferrer"><Icon name="external" size={15} /> Script hub</a><a href="/admin"><Icon name="code" size={15} /> Owner login</a></div></div>
+        <div className="footer-top"><a className="brand" href="#top"><BrandMark /><span>VYNTRIX <b>SCRIPTS</b></span></a><p>Roblox scripting, unlocked.</p><div className="footer-links"><a href={siteConfig.channelUrl} target="_blank" rel="noreferrer"><Icon name="youtube" size={16} /> YouTube</a><a href={siteConfig.discordUrl} target="_blank" rel="noreferrer"><Icon name="discord" size={16} /> Discord</a><a href={siteConfig.websiteUrl} target="_blank" rel="noreferrer"><Icon name="external" size={15} /> Script hub</a></div></div>
         <div className="footer-bottom"><span>© 2026 Vyntrix Scripts</span><span>Built for the next drop <i>✦</i></span></div>
       </footer>
     </div>
