@@ -13,6 +13,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 const port = Number(process.env.PORT || 3000);
 const app = express();
 const publicStatsRefreshSetting = 'public_stats_refresh_at';
+let catalogSyncPromise = null;
 app.use(express.json({ limit: '128kb' }));
 
 function getOrigin(req) {
@@ -46,9 +47,24 @@ async function requireOwner(req, res, next) { const user = await authUser(req); 
 async function issueSession(res, user) { const token = randomToken(32); const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * 30); await createSession(user.id, token, expiresAt); res.setHeader('Set-Cookie', serializeCookie('vyntrix_session', token, 60 * 60 * 24 * 30)); }
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
+async function syncCatalogIfStale() {
+  if (!process.env.YOUTUBE_DATA_API_KEY || catalogSyncPromise) return;
+  catalogSyncPromise = (async () => {
+    try {
+      const raw = await getSetting('last_sync_summary');
+      const lastSync = JSON.parse(raw || '{}').completedAt;
+      if (lastSync && Date.now() - new Date(lastSync).getTime() < 5 * 60 * 1000) return;
+      await syncYouTubeCatalog();
+    } catch (error) {
+      console.error('Stale catalog sync failed:', error.message);
+    } finally {
+      catalogSyncPromise = null;
+    }
+  })();
+}
 app.get('/api/session', async (req, res, next) => { try { const user = await authUser(req); const settings = await getSettings(); res.json({ authenticated: Boolean(user), user: user ? { id: user.id, username: user.username, email: user.email, name: user.name, role: user.role } : null, settings: { gateScripts: settings.gateScripts } }); } catch (error) { next(error); } });
 app.get('/api/me', async (req, res, next) => { try { const user = await authUser(req); if (!user) return res.status(401).json({ authenticated: false }); res.json({ authenticated: true, owner: user.role === 'owner', user: { id: user.id, username: user.username, name: user.name, email: user.email, role: user.role } }); } catch (error) { next(error); } });
-app.get('/api/videos', async (req, res, next) => { try { const settings = await getSettings(); const user = await authUser(req); const catalog = await listVideos(); const videos = settings.gateScripts && !user ? catalog.map((video) => ({ ...video, scriptUrl: '' })) : catalog; res.json({ videos, settings: { gateScripts: settings.gateScripts } }); } catch (error) { next(error); } });
+app.get('/api/videos', async (req, res, next) => { try { const settings = await getSettings(); const user = await authUser(req); const catalog = await listVideos(); const videos = settings.gateScripts && !user ? catalog.map((video) => ({ ...video, scriptUrl: '' })) : catalog; res.json({ videos, settings: { gateScripts: settings.gateScripts } }); void syncCatalogIfStale(); } catch (error) { next(error); } });
 
 app.post('/api/auth/signup', async (req, res, next) => { try { const email = normalizeEmail(req.body?.email); const passwordError = validatePassword(req.body?.password); if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' }); if (passwordError) return res.status(400).json({ error: passwordError }); if (email === ownerEmail()) return res.status(403).json({ error: 'That email is reserved for the owner account.' }); const user = await createMember({ email, name: safeName(req.body?.name), passwordHash: await hashPassword(req.body.password) }); await issueSession(res, user); res.status(201).json({ user: { id: user.id, email: user.email, name: user.name, role: user.role } }); } catch (error) { next(error); } });
 app.post('/api/auth/login', async (req, res, next) => { try { const user = await findUserByIdentifier(req.body?.identifier ?? req.body?.email); if (!user || !user.active || !user.password_hash || !(await verifyPassword(String(req.body?.password || ''), user.password_hash))) return res.status(401).json({ error: 'username_or_password_invalid' }); await issueSession(res, user); res.json({ user: { id: user.id, username: user.username, email: user.email, name: user.name, role: user.role } }); } catch (error) { next(error); } });
@@ -78,6 +94,6 @@ if (isProduction) app.get('/{*splat}', (_req, res) => res.sendFile(path.join(roo
 await initializeDatabase();
 if (process.env.YOUTUBE_DATA_API_KEY) {
   setTimeout(() => syncYouTubeCatalog().catch((error) => console.error('Initial YouTube sync failed:', error.message)), 15000);
-  setInterval(() => syncYouTubeCatalog().catch((error) => console.error('Automatic YouTube sync failed:', error.message)), 7 * 60 * 1000);
+  setInterval(() => syncYouTubeCatalog().catch((error) => console.error('Automatic YouTube sync failed:', error.message)), 5 * 60 * 1000);
 }
 app.listen(port, '0.0.0.0', () => console.log(`Vyntrix server listening on ${port}`));
