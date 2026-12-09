@@ -68,7 +68,7 @@ export async function initializeDatabase() {
 export async function listVideos({ includePrivate = false } = {}) {
   const db = getPool();
   if (!db) return memoryVideos.map((video) => ({ ...video }));
-  const [rows] = await db.query(`SELECT ${videoSelect} FROM videos ORDER BY sort_order ASC, published_at DESC`);
+  const [rows] = await db.query(`SELECT ${videoSelect} FROM videos ORDER BY published_at DESC, sort_order ASC, title ASC`);
   return rows.map(toApiVideo).map((video) => includePrivate ? video : ({ ...video, description: undefined }));
 }
 

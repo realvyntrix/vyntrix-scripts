@@ -207,7 +207,16 @@ function App() {
       const matchesSearch = !normalized || [video.title, video.game, video.category].join(' ').toLowerCase().includes(normalized);
       return matchesSearch;
     });
-    return result.sort((a, b) => sort === 'popular' ? (Number(b.views) || 0) - (Number(a.views) || 0) : (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999));
+    return [...result].sort((a, b) => {
+      if (sort === 'popular') {
+        const viewDifference = (Number(b.views) || 0) - (Number(a.views) || 0);
+        if (viewDifference) return viewDifference;
+      }
+      const dateDifference = new Date(b.publishedAt || 0).getTime() - new Date(a.publishedAt || 0).getTime();
+      if (dateDifference) return dateDifference;
+      const orderDifference = (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999);
+      return orderDifference || String(a.title || '').localeCompare(String(b.title || ''));
+    });
   }, [catalogVideos, query, sort]);
 
   useReveal(visibleVideos.length);

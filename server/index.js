@@ -2,7 +2,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import jwt from 'jsonwebtoken';
-import { createServer as createViteServer } from 'vite';
 import { initializeDatabase, listVideos, updateVideoLink, setVideoSyncMode, getSettings, getSetting, setSetting, saveSettings, findUserByEmail, findUserByIdentifier, findUserById, createMember, listMembers, setMemberActive, createSession, findSession, deleteSession, createPasswordReset, consumePasswordReset, updatePassword, recordScriptClick, getClickAnalytics } from './db.js';
 import { hashPassword, verifyPassword, randomToken, safeName, normalizeEmail, validatePassword, hashToken, ownerEmail } from './auth.js';
 import { syncYouTubeCatalog } from './youtube.js';
@@ -88,12 +87,14 @@ app.get('/api/admin/analytics', requireOwner, async (_req, res, next) => { try {
 
 app.post('/api/scheduled/youtube-sync', async (req, res, next) => { try { const raw = readCookies(req).app_session_id; if (!raw || !process.env.MANUS_JWT_SECRET || !process.env.MANUS_PROJECT_ID || !process.env.MANUS_OAUTH_API_URL) return res.status(401).json({ error: 'scheduled_auth_required' }); const ticket = jwt.verify(raw, process.env.MANUS_JWT_SECRET, { algorithms: ['HS256'] }); if (ticket.appId && ticket.appId !== process.env.MANUS_PROJECT_ID) return res.status(401).json({ error: 'scheduled_auth_invalid' }); const identity = await fetch(`${process.env.MANUS_OAUTH_API_URL}/webdev.v1.WebDevAuthPublicService/GetUserInfoWithJwt`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jwt_token: raw, project_id: process.env.MANUS_PROJECT_ID }) }); if (!identity.ok) return res.status(401).json({ error: 'scheduled_identity_invalid' }); const scheduleUser = await identity.json(); if (!scheduleUser.taskUid) return res.status(401).json({ error: 'scheduled_identity_invalid' }); const summary = await syncYouTubeCatalog(); res.json({ ok: true, summary }); } catch (error) { next(error); } });
 
-if (isProduction) app.use(express.static(path.join(rootDir, 'dist'))); else { const vite = await createViteServer({ root: rootDir, server: { middlewareMode: true }, appType: 'spa' }); app.use(vite.middlewares); }
+if (isProduction) app.use(express.static(path.join(rootDir, 'dist'))); else { const { createServer: createViteServer } = await import('vite'); const vite = await createViteServer({ root: rootDir, server: { middlewareMode: true, hmr: { protocol: 'wss', clientPort: 443 } }, appType: 'spa' }); app.use(vite.middlewares); }
 app.use((error, _req, res, _next) => res.status(error.statusCode || 500).json({ error: error.message || 'server_error' }));
 if (isProduction) app.get('/{*splat}', (_req, res) => res.sendFile(path.join(rootDir, 'dist', 'index.html')));
 await initializeDatabase();
-if (process.env.YOUTUBE_DATA_API_KEY) {
+if (process.env.YOUTUBE_DATA_API_KEY && !process.env.VERCEL) {
   setTimeout(() => syncYouTubeCatalog().catch((error) => console.error('Initial YouTube sync failed:', error.message)), 15000);
   setInterval(() => syncYouTubeCatalog().catch((error) => console.error('Automatic YouTube sync failed:', error.message)), 5 * 60 * 1000);
 }
-app.listen(port, '0.0.0.0', () => console.log(`Vyntrix server listening on ${port}`));
+if (!process.env.VERCEL) app.listen(port, '0.0.0.0', () => console.log(`Vyntrix server listening on ${port}`));
+
+export default app;

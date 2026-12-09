@@ -77,12 +77,13 @@ export function extractScriptLink(description, keywordPattern = 'SCRIPT HERE,GET
 }
 
 async function uploadVideoIds() {
-  const channel = await youtubeRequest('channels', { part: 'contentDetails', id: siteConfig.channelId });
+  let channel = await youtubeRequest('channels', { part: 'contentDetails', id: siteConfig.channelId });
+  if (!channel.items?.length) channel = await youtubeRequest('channels', { part: 'contentDetails', forHandle: siteConfig.handle.replace(/^@/, '') });
   const uploads = channel.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
   if (!uploads) return [];
   const ids = [];
   let pageToken = '';
-  for (let page = 0; page < 10; page += 1) {
+  for (let page = 0; page < 100; page += 1) {
     const payload = await youtubeRequest('playlistItems', { part: 'contentDetails,snippet', playlistId: uploads, maxResults: 50, ...(pageToken ? { pageToken } : {}) });
     payload.items?.forEach((item) => { if (item.contentDetails?.videoId) ids.push(item.contentDetails.videoId); });
     pageToken = payload.nextPageToken || '';
