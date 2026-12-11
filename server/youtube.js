@@ -20,6 +20,13 @@ async function youtubeRequest(pathname, params) {
   return payload;
 }
 
+export async function fetchChannelStats() {
+  let payload = await youtubeRequest('channels', { part: 'statistics', id: siteConfig.channelId });
+  if (!payload.items?.length) payload = await youtubeRequest('channels', { part: 'statistics', forHandle: siteConfig.handle.replace(/^@/, '') });
+  const statistics = payload.items?.[0]?.statistics || {};
+  return { subscribers: Number(statistics.subscriberCount || 0), hiddenSubscriberCount: Boolean(statistics.hiddenSubscriberCount), fetchedAt: new Date().toISOString() };
+}
+
 function parseDuration(value) {
   const match = String(value || '').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i);
   if (!match) return 0;
