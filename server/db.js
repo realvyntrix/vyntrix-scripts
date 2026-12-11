@@ -1,6 +1,6 @@
 import mysql from 'mysql2/promise';
 import { videos as seedVideos } from '../src/config.js';
-import { hashToken, normalizeEmail, normalizeUsername, ownerEmail, ownerUsername } from './auth.js';
+import { hashPassword, hashToken, normalizeEmail, normalizeUsername, ownerEmail, ownerUsername } from './auth.js';
 
 let pool;
 let memoryVideos = seedVideos.map((video) => ({ ...video, scriptUrl: '', description: '', autoSyncEnabled: true, scriptSource: 'none', durationSeconds: 0, missingScript: true }));
@@ -58,6 +58,7 @@ export async function initializeDatabase() {
   const [ownerRows] = await db.query('SELECT id FROM users WHERE email = ?', [ownerEmail()]);
   if (!ownerRows.length) await db.query('INSERT INTO users (username, email, name, role, active) VALUES (?, ?, ?, \'owner\', TRUE)', [ownerUsername(), ownerEmail(), 'Vyntrix Owner']);
   else await db.query('UPDATE users SET username = ? WHERE email = ? AND (username IS NULL OR username = \'\')', [ownerUsername(), ownerEmail()]);
+  if (process.env.VYNTRIX_OWNER_PASSWORD) await db.query('UPDATE users SET password_hash = ? WHERE email = ? AND role = \'owner\'', [await hashPassword(process.env.VYNTRIX_OWNER_PASSWORD), ownerEmail()]);
   await db.query("INSERT INTO app_settings (setting_key, setting_value) VALUES ('gate_scripts', '0'), ('script_keyword_pattern', 'SCRIPT HERE,GET SCRIPT,SCRIPT'), ('announcement_enabled', '0'), ('announcement_text', ''), ('last_sync_summary', '{}') ON DUPLICATE KEY UPDATE setting_key = VALUES(setting_key)");
   await db.query("UPDATE videos SET script_url = '', auto_sync_enabled = TRUE, script_source = 'none' WHERE script_url LIKE 'https://py.md/%' AND script_source = 'manual'");
   for (const video of seedVideos) {
