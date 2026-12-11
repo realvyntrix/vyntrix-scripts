@@ -13,7 +13,7 @@ export const siteConfig = {
   intro: 'Working showcases, clean walkthroughs, and the exact links you need to jump straight into the action.',
   stats: {
     uploads: '118+',
-    subscribers: '15.9K',
+    subscribers: '16K',
     focus: 'Roblox scripting'
   }
 };

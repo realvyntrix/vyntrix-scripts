@@ -209,7 +209,7 @@ function App() {
     }).catch(() => {});
     const loadSubscriberCount = () => fetch('/api/channel-stats').then((response) => response.ok ? response.json() : null).then((payload) => { if (!cancelled && payload?.subscribers) setSubscriberCount(formatSubscribers(payload.subscribers)); }).catch(() => {});
     loadSubscriberCount();
-    const subscriberTimer = window.setInterval(loadSubscriberCount, 5 * 60 * 1000);
+    const subscriberTimer = window.setInterval(loadSubscriberCount, 60 * 1000);
     load();
     const timer = window.setInterval(load, 45000);
     return () => { cancelled = true; window.clearInterval(timer); window.clearInterval(subscriberTimer); };
