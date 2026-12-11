@@ -87,7 +87,13 @@ export async function updateVideoLink(id, scriptUrl) {
 
 export async function upsertYouTubeVideo(data, { statsOnly = false } = {}) {
   const db = getPool();
-  const existing = (await listVideos({ includePrivate: true })).find((video) => video.id === data.id);
+  let existing;
+  if (db) {
+    const [rows] = await db.query(`SELECT ${videoSelect} FROM videos WHERE id = ?`, [data.id]);
+    existing = rows[0] ? toApiVideo(rows[0]) : null;
+  } else {
+    existing = memoryVideos.find((video) => video.id === data.id);
+  }
   const shouldAutoSync = existing ? existing.autoSyncEnabled : true;
   const nextScript = statsOnly ? (existing?.scriptUrl || '') : (shouldAutoSync ? (data.extractedScriptUrl || '') : (existing?.scriptUrl || ''));
   const source = statsOnly ? (existing?.scriptSource || (nextScript ? 'manual' : 'none')) : (shouldAutoSync ? (data.extractedScriptUrl ? 'description' : 'none') : (existing?.scriptSource || (nextScript ? 'manual' : 'none')));
