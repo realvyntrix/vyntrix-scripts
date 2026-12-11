@@ -54,7 +54,7 @@ async function syncCatalogIfStale() {
       const raw = await getSetting('last_sync_summary');
       const lastSync = JSON.parse(raw || '{}').completedAt;
       if (lastSync && Date.now() - new Date(lastSync).getTime() < 5 * 60 * 1000) return;
-      return await syncYouTubeCatalog();
+      return await syncYouTubeCatalog({ onlyMissing: true });
     } catch (error) {
       console.error('Stale catalog sync failed:', error.message);
       return null;

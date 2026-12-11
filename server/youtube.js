@@ -101,9 +101,12 @@ async function fetchVideoDetails(ids) {
   return result;
 }
 
-export async function syncYouTubeCatalog({ statsOnly = false } = {}) {
+export async function syncYouTubeCatalog({ statsOnly = false, onlyMissing = false } = {}) {
   const existing = await listVideos({ includePrivate: true });
-  const ids = statsOnly ? existing.map((video) => video.id) : Array.from(new Set([...existing.map((video) => video.id), ...(await uploadVideoIds())]));
+  const existingIds = new Set(existing.map((video) => video.id));
+  const ids = statsOnly
+    ? existing.map((video) => video.id)
+    : (await uploadVideoIds()).filter((id) => !onlyMissing || !existingIds.has(id));
   const details = await fetchVideoDetails(ids);
   const keywordPattern = await getSetting('script_keyword_pattern') || 'SCRIPT HERE,GET SCRIPT,SCRIPT';
   const accepted = details.filter((item) => !isShortVideo(item));
